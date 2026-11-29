@@ -523,7 +523,7 @@ dependencies {
     assets "com.bertramlabs.plugins:sass-asset-pipeline:4.5.2"
 
     // JDBC
-    runtimeOnly 'org.postgresql:postgresql:42.7.14'
+    runtimeOnly 'org.postgresql:postgresql:42.7.15'
 
     implementation 'org.springframework.boot:spring-boot-starter-webflux'
 
