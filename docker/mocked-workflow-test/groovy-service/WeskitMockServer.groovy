@@ -251,16 +251,16 @@ server.createContext("${basePath}/runs/", { exchange ->
                 if (run.state == "QUEUED") {
                     run.state = "RUNNING"
                     run.run_log.stdout = "Workflow is running..."
-                    run.run_log.start_time = new Date().format("yyyy-MM-dd'T'HH:mm:ss")
+                    run.run_log.start_time = new Date().format("yyyy-MM-dd'T'HH:mm:ssXXX")
                 } else if (run.state == "RUNNING") {
                     run.state = "COMPLETE"
                     run.run_log.stdout = "Workflow completed successfully."
                     run.run_log.exit_code = 0
-                    run.run_log.end_time = new Date().format("yyyy-MM-dd'T'HH:mm:ss")
+                    run.run_log.end_time = new Date().format("yyyy-MM-dd'T'HH:mm:ssXXX")
                 }
             } else if (subPath == "/cancel" && method == 'POST') {
                 run.state = "CANCELED"
-                run.run_log.end_time = new Date().format("yyyy-MM-dd'T'HH:mm:ss")
+                run.run_log.end_time = new Date().format("yyyy-MM-dd'T'HH:mm:ssXXX")
                 writeJsonResponse(exchange, 200, [run_id: runId])
             } else {
                 writeEmptyResponse(exchange, 405)

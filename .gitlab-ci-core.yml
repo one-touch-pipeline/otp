@@ -316,7 +316,7 @@ workflow tests:
         - SOPHIA
         - ACESEQ
   services:
-    - name:  registry.gitlab.com/one-touch-pipeline/otp/otp-mocked-cluster:2026-11-20
+    - name:  registry.gitlab.com/one-touch-pipeline/otp/otp-mocked-cluster:2026-12-10
       alias: openssh-server
       variables:
         PUID: "1000"

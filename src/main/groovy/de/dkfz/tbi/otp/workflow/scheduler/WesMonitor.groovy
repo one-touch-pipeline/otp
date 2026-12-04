@@ -29,22 +29,18 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 
-import de.dkfz.tbi.otp.config.ConfigService
 import de.dkfz.tbi.otp.utils.LogUsedTimeUtils
 import de.dkfz.tbi.otp.workflowExecution.JobService
 import de.dkfz.tbi.otp.workflowExecution.WorkflowSystemService
 import de.dkfz.tbi.otp.workflowExecution.wes.*
 
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
 @Component
 @Slf4j
 class WesMonitor {
-
-    @Autowired
-    ConfigService configService
 
     @Autowired
     JobService jobService
@@ -143,6 +139,6 @@ class WesMonitor {
     }
 
     private ZonedDateTime parseISOTime(String time) {
-        return time ? LocalDateTime.parse(time, DateTimeFormatter.ISO_LOCAL_DATE_TIME).atZone(configService.timeZoneId) : null
+        return time ? OffsetDateTime.parse(time, DateTimeFormatter.ISO_OFFSET_DATE_TIME).toZonedDateTime() : null
     }
 }
