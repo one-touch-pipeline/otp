@@ -136,45 +136,45 @@ class TriggerWorkflowsServiceIntegrationSpec extends Specification implements Do
         TestCase.assertContainSame(result, [bamFile])
     }
 
-    void "test getSeqTracks, with empty input"() {
+    void "test getSeqTracksByBamIds, with empty input"() {
         when:
-        List<SeqTrack> result = service.getSeqTracks([])
+        List<SeqTrack> result = service.getSeqTracksByBamIds([])
 
         then:
         TestCase.assertContainSame(result, [])
     }
 
-    void "test getSeqTracks, with single BAM file"() {
+    void "test getSeqTracksByBamIds, with single BAM file"() {
         given:
         RoddyBamFile bamFile = createBamFile()
         createSeqTrack()
 
         when:
-        List<SeqTrack> result = service.getSeqTracks([bamFile.id])
+        List<SeqTrack> result = service.getSeqTracksByBamIds([bamFile.id])
 
         then:
         TestCase.assertContainSame(result, bamFile.containedSeqTracks)
     }
 
-    void "test getSeqTracks, with multiple BAM files"() {
+    void "test getSeqTracksByBamIds, with multiple BAM files"() {
         given:
         RoddyBamFile bamFile = createBamFile()
         RoddyBamFile bamFile2 = createBamFile()
 
         when:
-        List<SeqTrack> result = service.getSeqTracks([bamFile.id, bamFile2.id])
+        List<SeqTrack> result = service.getSeqTracksByBamIds([bamFile.id, bamFile2.id])
 
         then:
         TestCase.assertContainSame(result, bamFile.containedSeqTracks + bamFile2.containedSeqTracks)
     }
 
-    void "test getSeqTracks, with multiple BAM files, should return each seq tracks only once"() {
+    void "test getSeqTracksByBamIds, with multiple BAM files, should return each seq tracks only once"() {
         given:
         RoddyBamFile bamFile = createBamFile()
         RoddyBamFile bamFile2 = createBamFile(seqTracks: bamFile.containedSeqTracks as List, withdrawn: true, workPackage: bamFile.workPackage)
 
         when:
-        List<SeqTrack> result = service.getSeqTracks([bamFile.id, bamFile2.id])
+        List<SeqTrack> result = service.getSeqTracksByBamIds([bamFile.id, bamFile2.id])
 
         then:
         result.size() == bamFile.containedSeqTracks.size()

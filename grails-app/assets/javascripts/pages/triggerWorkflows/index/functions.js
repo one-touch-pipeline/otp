@@ -80,6 +80,8 @@ $(() => {
       });
 
       if (inputdata.seqTracks.length || inputdata.bamFiles.length) {
+        inputdata.seqTracks = inputdata.seqTracks.join(',');
+        inputdata.bamFiles = inputdata.bamFiles.join(',');
         $('#triggerWorkflowsButton').prop('disabled', true);
         $.ajax({
           url: $.otp.createLink({
@@ -176,9 +178,10 @@ $(() => {
             return;
           }
           break;
+        // text inputs are sent unsplit as 'input' and split by the backend, see SearchSeqTrackController
         case 'pid-tab':
-          $.otp.triggerWorkflows.searchQuery.pids = $.otp.parseDelimitedStringToArray($('#pid-selection').val());
-          if (!$.otp.triggerWorkflows.searchQuery.pids.length) {
+          $.otp.triggerWorkflows.searchQuery.input = $('#pid-selection').val();
+          if (!$.otp.parseDelimitedStringToArray($.otp.triggerWorkflows.searchQuery.input).length) {
             $.otp.toaster.showErrorToast(
               $.otp.triggerWorkflows.TOAST_TITLE.SEARCH_ERROR,
               'At least one PID must be supplied'
@@ -196,9 +199,8 @@ $(() => {
           }
           break;
         case 'seqtrack-id-tab':
-          $.otp.triggerWorkflows.searchQuery.seqtrackIds =
-            $.otp.parseDelimitedStringToArray($('#seqTrackId-selection').val());
-          if (!$.otp.triggerWorkflows.searchQuery.seqtrackIds.length) {
+          $.otp.triggerWorkflows.searchQuery.input = $('#seqTrackId-selection').val();
+          if (!$.otp.parseDelimitedStringToArray($.otp.triggerWorkflows.searchQuery.input).length) {
             $.otp.toaster.showErrorToast(
               $.otp.triggerWorkflows.TOAST_TITLE.SEARCH_ERROR,
               'At least one seqTrack ID must be supplied'
@@ -207,9 +209,8 @@ $(() => {
           }
           break;
         case 'ilse-tab':
-          $.otp.triggerWorkflows.searchQuery.ilseNumbers = $.otp.parseDelimitedStringToArray($('#ilse-selection')
-            .val());
-          if (!$.otp.triggerWorkflows.searchQuery.ilseNumbers.length) {
+          $.otp.triggerWorkflows.searchQuery.input = $('#ilse-selection').val();
+          if (!$.otp.parseDelimitedStringToArray($.otp.triggerWorkflows.searchQuery.input).length) {
             $.otp.toaster.showErrorToast(
               $.otp.triggerWorkflows.TOAST_TITLE.SEARCH_ERROR,
               'At least one ilse Number must be supplied'
@@ -218,8 +219,8 @@ $(() => {
           }
           break;
         case 'bam-tab':
-          $.otp.triggerWorkflows.searchQuery.bamIds = $.otp.parseDelimitedStringToArray($('#bam-selection').val());
-          if (!$.otp.triggerWorkflows.searchQuery.bamIds.length) {
+          $.otp.triggerWorkflows.searchQuery.input = $('#bam-selection').val();
+          if (!$.otp.parseDelimitedStringToArray($.otp.triggerWorkflows.searchQuery.input).length) {
             $.otp.toaster.showErrorToast(
               $.otp.triggerWorkflows.TOAST_TITLE.SEARCH_ERROR,
               'At least one BAM ID must be supplied'
@@ -227,30 +228,17 @@ $(() => {
             return;
           }
           break;
-        case 'multi-input-tab': {
-          const multiInputList = $.otp.parseDelimitedMultiLineStringToArrays($('#multi-input-selection').val());
-          if (!multiInputList.length) {
+        case 'multi-input-tab':
+          // the backend splits the lines and fields and reports invalid lines
+          $.otp.triggerWorkflows.searchQuery.input = $('#multi-input-selection').val();
+          if (!$.otp.parseDelimitedStringToArray($.otp.triggerWorkflows.searchQuery.input).length) {
             $.otp.toaster.showErrorToast(
               $.otp.triggerWorkflows.TOAST_TITLE.SEARCH_ERROR,
               'At least one multi input must be supplied'
             );
             return;
           }
-          $.otp.triggerWorkflows.searchQuery.pids = multiInputList.map((multiInput) => multiInput[0] || null);
-          $.otp.triggerWorkflows.searchQuery.sampleTypes = multiInputList.map((multiInput) => multiInput[1] || null);
-          $.otp.triggerWorkflows.searchQuery.seqTypes = multiInputList.map((multiInput) => multiInput[2] || null);
-          $.otp.triggerWorkflows.searchQuery.readTypes = multiInputList.map((multiInput) => multiInput[3] || null);
-          $.otp.triggerWorkflows.searchQuery.singleCells = multiInputList.map((multiInput) => multiInput[4] || null);
-          if (!($.otp.triggerWorkflows.searchQuery.singleCells
-            .every((singleCell) => ['true', 'false'].includes(singleCell)))) {
-            $.otp.toaster.showErrorToast(
-              $.otp.triggerWorkflows.TOAST_TITLE.SEARCH_ERROR,
-              'The single cell argument must be a boolean'
-            );
-            return;
-          }
           break;
-        }
       }
       // reload the datatable by fetching data from backend
       $.otp.triggerWorkflows.getSeqTrackTable().ajax.reload();
@@ -259,13 +247,13 @@ $(() => {
     /**
      * Fetch table data from backend by calling the corresponding method of the search controller
      */
-    fetchData: (inputdata) => new Promise((resolve) => {
+    fetchData: (inputdata) => new Promise((resolve, reject) => {
       $.ajax({
         url: $.otp.createLink({
           controller: $.otp.triggerWorkflows.SEARCH_CONTROLLER,
           action: $.otp.triggerWorkflows.SEARCH_ACTION[inputdata.type]
         }),
-        method: 'GET',
+        method: 'POST',
         data: inputdata,
         success: (response) => (resolve({
           data: response
@@ -283,6 +271,7 @@ $(() => {
               'Internal error occurred in the backend.'
             );
           }
+          reject(err);
         }
       });
     }),
@@ -618,6 +607,12 @@ $(() => {
                 'No SeqTracks can be found. Make sure the search inputs are correct'
               );
             }
+          }, () => {
+            // otherwise the BAM files of the previous search could still be triggered
+            callback({ data: [] });
+            $.otp.triggerWorkflows.getBamTable().clear().draw();
+            $.otp.triggerWorkflows.getAnalysisTable().clear().draw();
+            $.otp.triggerWorkflows.getWorkflowTable().clear().draw();
           });
         } else {
           callback({ data: [] });

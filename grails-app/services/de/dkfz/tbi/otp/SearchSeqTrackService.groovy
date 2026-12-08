@@ -29,11 +29,67 @@ import de.dkfz.tbi.otp.ngsdata.*
 import de.dkfz.tbi.otp.project.Project
 import de.dkfz.tbi.otp.workflow.TriggerWorkflowsService
 
+import java.util.regex.Pattern
+
 @Transactional
 @PreAuthorize("hasRole('ROLE_OPERATOR')")
 class SearchSeqTrackService {
 
+    /**
+     * The characters matched by the JavaScript {@code \s}. The Java {@code \s} only matches ASCII whitespace,
+     * so the Unicode spaces (no-break space, em space, zero width no-break space, ...) are listed explicitly.
+     */
+    private static final String WHITESPACE = /\s\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF/
+
+    /** Same separators as {@code $.otp.parseDelimitedStringToArray} in otp.js: whitespace, comma and semicolon. */
+    private static final Pattern DELIMITERS = ~"[${WHITESPACE},;]+"
+
+    private static final Pattern BLANK_LINE = ~"[${WHITESPACE}]*"
+
+    private static final int MULTI_INPUT_FIELD_COUNT = 5
+
     TriggerWorkflowsService triggerWorkflowsService
+
+    /**
+     * Splits the input on whitespace, comma and semicolon and drops empty values, keeping the input order.
+     */
+    List<String> parseDelimitedList(String input) {
+        if (!input?.trim()) {
+            return []
+        }
+        return DELIMITERS.split(input.trim()).findAll() as List<String>
+    }
+
+    /**
+     * Parses the multi input string: one entry per line, each line split like {@link #parseDelimitedList}.
+     * Lines containing only whitespace are ignored. A line is valid if it has exactly five fields, the fourth is the name of a
+     * {@link SequencingReadType} and the fifth is true or false (both in any letter case).
+     * All invalid lines are reported, not only the first one.
+     */
+    MultiInputParseResult parseMultiInput(String input) {
+        List<MultiInput> entries = []
+        List<Integer> invalidLineNumbers = []
+
+        (input ?: '').split(/\r?\n/).eachWithIndex { String line, int index ->
+            if (BLANK_LINE.matcher(line).matches()) {
+                return
+            }
+            List<String> fields = parseDelimitedList(line)
+            if (fields.size() != MULTI_INPUT_FIELD_COUNT) {
+                invalidLineNumbers.add(index + 1)
+                return
+            }
+            SequencingReadType readType = SequencingReadType.getByName(fields[3])
+            String singleCell = fields.last()
+            if (!readType || !(singleCell.equalsIgnoreCase('true') || singleCell.equalsIgnoreCase('false'))) {
+                invalidLineNumbers.add(index + 1)
+                return
+            }
+            entries.add(new MultiInput(fields[0], fields[1], fields[2], readType, Boolean.parseBoolean(singleCell)))
+        }
+
+        return new MultiInputParseResult(entries, invalidLineNumbers)
+    }
 
     @CompileDynamic
     Set<SeqTrack> getAllSeqTracksByProjectAndSeqTypes(Project project, Set<SeqType> seqTypes) {

@@ -93,7 +93,7 @@ class TriggerWorkflowsService {
     }
 
     @CompileDynamic
-    List<SeqTrack> getSeqTracks(Collection<Long> bamFileIds) {
+    List<SeqTrack> getSeqTracksByBamIds(Collection<Long> bamFileIds) {
         if (!bamFileIds) {
             return []
         }

@@ -30,6 +30,7 @@ import de.dkfz.tbi.otp.dataprocessing.*
 import de.dkfz.tbi.otp.domainFactory.pipelines.externalBam.ExternalBamFactoryBam
 import de.dkfz.tbi.otp.ngsdata.*
 import de.dkfz.tbi.otp.project.Project
+import de.dkfz.tbi.otp.workflowExecution.decider.DeciderResult
 
 class TriggerWorkflowsControllerSpec extends Specification implements ControllerUnitTest<TriggerWorkflowsController>, DataTest, ExternalBamFactoryBam {
 
@@ -180,6 +181,55 @@ class TriggerWorkflowsControllerSpec extends Specification implements Controller
                 controlBamId          : 99,
         ]
         response.json.analysisData[1].libraryPreparationKits == ''
+    }
+
+    void "triggerWorkflows, when several IDs are sent as one comma-separated value each, then trigger exactly those seqTracks and BAM files"() {
+        given:
+        SeqTrack seqTrack1 = createSeqTrack()
+        SeqTrack seqTrack2 = createSeqTrack()
+        createSeqTrack()
+        ExternallyProcessedBamFile bamFile1 = createBamFile()
+        ExternallyProcessedBamFile bamFile2 = createBamFile()
+        request.method = 'POST'
+        params.seqTracks = "${seqTrack1.id},${seqTrack2.id}"
+        params.bamFiles = "${bamFile1.id}, ${bamFile2.id}"
+
+        when:
+        controller.triggerWorkflows()
+
+        then:
+        1 * controller.triggerWorkflowsService.triggerWorkflow(
+                { it as Set == [seqTrack1, seqTrack2] as Set },
+                { it as Set == [bamFile1, bamFile2] as Set },
+                false, [:]) >> new DeciderResult()
+        response.status == 200
+    }
+
+    void "triggerWorkflows, when a single seqTrack ID and no BAM IDs are sent, then trigger only that seqTrack"() {
+        given:
+        SeqTrack seqTrack = createSeqTrack()
+        request.method = 'POST'
+        params.seqTracks = seqTrack.id.toString()
+        params.bamFiles = ''
+
+        when:
+        controller.triggerWorkflows()
+
+        then:
+        1 * controller.triggerWorkflowsService.triggerWorkflow({ it as Set == [seqTrack] as Set }, { it.empty }, false, [:]) >> new DeciderResult()
+        response.status == 200
+    }
+
+    void "triggerWorkflows, when no IDs are sent, then trigger with empty seqTrack and BAM lists"() {
+        given:
+        request.method = 'POST'
+
+        when:
+        controller.triggerWorkflows()
+
+        then:
+        1 * controller.triggerWorkflowsService.triggerWorkflow({ it.empty }, { it.empty }, false, [:]) >> new DeciderResult()
+        response.status == 200
     }
 
     private static TriggerWorkflowsBamRow createBamRow(Long id, List<Long> analysisIds) {

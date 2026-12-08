@@ -25,6 +25,8 @@ import grails.converters.JSON
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
 
+import de.dkfz.tbi.otp.MultiInput
+import de.dkfz.tbi.otp.MultiInputParseResult
 import de.dkfz.tbi.otp.ProjectSelectionService
 import de.dkfz.tbi.otp.SearchExternallyProcessedBamFileService
 import de.dkfz.tbi.otp.SearchSeqTrackService
@@ -34,18 +36,23 @@ import de.dkfz.tbi.otp.project.Project
 import de.dkfz.tbi.otp.workflow.TriggerWorkflowsService
 
 /**
- * Action handler to search seqTrack by supplying either
- * 1. project and a list of seqType IDs
- * 2. List of PIDs and a list of seqType IDs
- * 3. List of Lane IDs
- * 4. List of ILSe numbers
- * The URL parameters from client should conform the following protocol:
- * project=ProjectAbc&type=project-tab&seqType[]=35&seqType[]=45
- * type=pids-tab&pids[]=ABCD-SXYZ&pids[]=BCDE-UVST&seqType[]=35&seqType[]=45
- * type=lanes-tab&lanes[]=6&lanes[]=7
- * type=ilseNumbers-tab&ilseNumbers[]=12345&ilseNumbers[]=23456
+ * Action handler to search seqTracks and BAM files for the trigger workflows page.
+ * Each action reads the following form parameters:
+ * <ul>
+ * <li>{@code searchSeqTrackByProjectSeqType}: {@code seqTypes[]}, the seqType IDs; the project is the selected project</li>
+ * <li>{@code searchSeqTrackByPidSeqType}: {@code input}, the PIDs, and {@code seqTypes[]}, the seqType IDs</li>
+ * <li>{@code searchSeqTrackBySeqTrackId}: {@code input}, the seqTrack IDs</li>
+ * <li>{@code searchSeqTrackByIlseNumber}: {@code input}, the ILSe numbers</li>
+ * <li>{@code searchSeqTrackByBamId}: {@code input}, the BAM IDs</li>
+ * <li>{@code searchSeqTrackByMultiInput}: {@code input}, one line per PID, sample type, seqType,
+ * sequencing read type and single cell flag</li>
+ * </ul>
  *
- * @return a list of seqTracks in JSON format
+ * <p>All actions are POST, so big inputs do not hit the URL length limit. {@code input} is the text box
+ * content, sent unsplit and split by {@link SearchSeqTrackService}, so the number of request parameters
+ * does not grow with the input. {@code seqTypes[]} is repeated once per selected seqType.
+ *
+ * <p>Each action redirects to the action given by the parameters 'redirect[controller]' and 'redirect[action]'.
  */
 @PreAuthorize("hasRole('ROLE_OPERATOR')")
 class SearchSeqTrackController {
@@ -56,22 +63,16 @@ class SearchSeqTrackController {
     TriggerWorkflowsService triggerWorkflowsService
     SearchExternallyProcessedBamFileService searchExternallyProcessedBamFileService
 
-    static final String PARAM_KEY_PIDS = 'pids[]'
+    static final String PARAM_KEY_INPUT = 'input'
     static final String PARAM_KEY_SEQTYPES = 'seqTypes[]'
-    static final String PARAM_KEY_ILSE_NUMBERS = 'ilseNumbers[]'
-    static final String PARAM_KEY_SEQTRACK_IDS = 'seqtrackIds[]'
-    static final String PARAM_KEY_SAMPLE_TYPES = 'sampleTypes[]'
-    static final String PARAM_KEY_READ_TYPES = 'readTypes[]'
-    static final String PARAM_KEY_SINGLE_CELLS = 'singleCells[]'
-    static final String PARAM_KEY_BAMS = 'bamIds[]'
 
     static allowedMethods = [
-            searchSeqTrackByProjectSeqType: "GET",
-            searchSeqTrackByPidSeqType    : "GET",
-            searchSeqTrackBySeqTrackId    : "GET",
-            searchSeqTrackByIlseNumber    : "GET",
-            searchSeqTrackByMultiInput    : "GET",
-            searchSeqTrackByBamId         : "GET",
+            searchSeqTrackByProjectSeqType: "POST",
+            searchSeqTrackByPidSeqType    : "POST",
+            searchSeqTrackBySeqTrackId    : "POST",
+            searchSeqTrackByIlseNumber    : "POST",
+            searchSeqTrackByMultiInput    : "POST",
+            searchSeqTrackByBamId         : "POST",
     ]
 
     JSON searchSeqTrackByProjectSeqType() {
@@ -90,7 +91,7 @@ class SearchSeqTrackController {
     }
 
     JSON searchSeqTrackByPidSeqType() {
-        Set<String> pids = getListParam(PARAM_KEY_PIDS) as Set<String>
+        Set<String> pids = inputList as Set<String>
 
         Set<Individual> individuals = Individual.findAll {
             pid in pids
@@ -116,7 +117,7 @@ class SearchSeqTrackController {
     JSON searchSeqTrackBySeqTrackId() {
         Set<Long> seqTrackIds
         try {
-            seqTrackIds = getListParam(PARAM_KEY_SEQTRACK_IDS).collect { it as long }
+            seqTrackIds = inputList.collect { it as long }
         } catch (NumberFormatException ex) {
             response.status = HttpStatus.BAD_REQUEST.value()
             return render([error: HttpStatus.BAD_REQUEST.reasonPhrase, message: ex.message] as JSON)
@@ -136,7 +137,7 @@ class SearchSeqTrackController {
     JSON searchSeqTrackByBamId() {
         Set<Long> bamIds
         try {
-            bamIds = getListParam(PARAM_KEY_BAMS).collect { it as long }
+            bamIds = inputList.collect { it as long }
         } catch (NumberFormatException ex) {
             response.status = HttpStatus.BAD_REQUEST.value()
             return render([error: HttpStatus.BAD_REQUEST.reasonPhrase, message: ex.message] as JSON)
@@ -147,7 +148,7 @@ class SearchSeqTrackController {
             return render([error: HttpStatus.NOT_FOUND.reasonPhrase, message: g.message(code: "triggerWorkflows.error.noLanes.bam") as String] as JSON)
         }
 
-        Set<SeqTrack> seqTracks = triggerWorkflowsService.getSeqTracks(bamIds)
+        Set<SeqTrack> seqTracks = triggerWorkflowsService.getSeqTracksByBamIds(bamIds)
         Set<ExternallyProcessedBamFile> extBamFiles = triggerWorkflowsService.getExternalBamFiles(bamIds)
 
         Set<String> missingItems = (bamIds - triggerWorkflowsService.getBamFiles(seqTracks*.id)*.id - extBamFiles*.id)*.toString()
@@ -157,7 +158,7 @@ class SearchSeqTrackController {
     JSON searchSeqTrackByIlseNumber() {
         Set<Long> ilseNumbers
         try {
-            ilseNumbers = getListParam(PARAM_KEY_ILSE_NUMBERS).collect { it as int }
+            ilseNumbers = inputList.collect { it as int }
         } catch (NumberFormatException ex) {
             response.status = HttpStatus.BAD_REQUEST.value()
             return render([error: HttpStatus.BAD_REQUEST.reasonPhrase, message: ex.message] as JSON)
@@ -179,26 +180,34 @@ class SearchSeqTrackController {
     }
 
     JSON searchSeqTrackByMultiInput() {
-        List<String> pids = getListParam(PARAM_KEY_PIDS) as List<String>
-        List<String> sampleTypes = getListParam(PARAM_KEY_SAMPLE_TYPES) as List<String>
-        List<String> seqTypes = getListParam(PARAM_KEY_SEQTYPES) as List<String>
-        List<String> readTypes = getListParam(PARAM_KEY_READ_TYPES) as List<String>
-        List<Boolean> singleCells = getListParam(PARAM_KEY_SINGLE_CELLS).collect { it -> Boolean.parseBoolean(it as String) }
+        MultiInputParseResult parseResult = searchSeqTrackService.parseMultiInput(params[PARAM_KEY_INPUT] as String)
+
+        if (parseResult.invalidLineNumbers) {
+            response.status = HttpStatus.BAD_REQUEST.value()
+            return render([
+                    error  : HttpStatus.BAD_REQUEST.reasonPhrase,
+                    message: g.message(code: "triggerWorkflows.error.invalidMultiInputLines", args: [parseResult.invalidLineNumbers.join(', ')]) as String,
+            ] as JSON)
+        }
 
         Set<String> errorMessages = []
         Set<String> missingItems = []
         Set<ExternallyProcessedBamFile> extBamFiles = []
 
-        Set<SeqTrack> seqTracks = [pids, sampleTypes, seqTypes, readTypes, singleCells].transpose().collectMany { multiInput ->
+        // duplicated lines are searched once
+        Set<MultiInput> distinctEntries = new LinkedHashSet<>(parseResult.entries)
+        Set<SeqTrack> seqTracks = distinctEntries.collectMany { MultiInput multiInput ->
             try {
-                def (String pid, String sampleTypeName, String seqTypeName, String readTypeName, Boolean singleCell) = multiInput
-
-                List<SeqTrack> foundSeqTracks = seqTrackService.getSeqTracksByMultiInput(pid, sampleTypeName, seqTypeName, readTypeName, singleCell)
+                List<SeqTrack> foundSeqTracks = seqTrackService.getSeqTracksByMultiInput(
+                        multiInput.pid, multiInput.sampleType, multiInput.seqType, multiInput.readType.name(), multiInput.singleCell
+                )
                 List<ExternallyProcessedBamFile> foundExternallyProcessedBamFiles = searchExternallyProcessedBamFileService.
-                        getExternallyProcessedBamFilesByMultiInput(pid, sampleTypeName, seqTypeName, readTypeName, singleCell)
+                        getExternallyProcessedBamFilesByMultiInput(
+                                multiInput.pid, multiInput.sampleType, multiInput.seqType, multiInput.readType.name(), multiInput.singleCell
+                        )
 
                 if (!foundSeqTracks && !foundExternallyProcessedBamFiles) {
-                    missingItems.add((multiInput as List<String>).join(' '))
+                    missingItems.add(multiInput.inputText)
                 }
 
                 extBamFiles.addAll(foundExternallyProcessedBamFiles)
@@ -227,6 +236,10 @@ class SearchSeqTrackController {
                 controller: params['redirect[controller]'],
                 action: params['redirect[action]'],
         )
+    }
+
+    private List<String> getInputList() {
+        return searchSeqTrackService.parseDelimitedList(params[PARAM_KEY_INPUT] as String)
     }
 
     private List<Object> getListParam(String param) {

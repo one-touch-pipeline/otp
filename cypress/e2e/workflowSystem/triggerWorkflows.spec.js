@@ -241,6 +241,66 @@ describe('Check trigger Workflows page', () => {
       });
     });
 
+    it('should search seq tracks by a multi input of more than 1000 lines', () => {
+      const repetitions = 350;
+      cy.visit('/triggerWorkflows/index');
+      cy.intercept('/searchSeqTrack/searchSeqTrackByMultiInput*').as('search');
+      cy.intercept('/triggerWorkflows/generateWarnings*').as('warnings');
+
+      cy.fixture('triggerWorkflows.json').then((alignment) => {
+        const fix = alignment[4];
+        const lines = fix.pids.map((pid, i) => [
+          pid, fix.sampleTypes[i], fix.seqTypes[i], fix.seqReadTypes[i], fix.singleCells[i]
+        ].join(' '));
+        // repeat the fixture lines, since only they have matching lanes; setting the value directly is
+        // much faster than typing it
+        const input = Array(repetitions).fill(lines.join('\n')).join('\n');
+        expect(input.split('\n')).to.have.length.greaterThan(1000);
+
+        cy.get('a#multi-input-tab').click();
+        cy.get('textarea#multi-input-selection').invoke('val', input).trigger('input');
+        clickSearchButtonAndWait();
+
+        cy.get('#seqTrackTable tbody tr').should('have.length', 6);
+        cy.get('table#seqTrackTable').find('tbody tr').each((row) => {
+          cy.wrap(row).find('td').eq(2).should('satisfy', (el) => fix.pids.includes(el[0].innerText));
+          cy.wrap(row).find('td').eq(3).should('satisfy', (el) => fix.sampleTypes.includes(el[0].innerText));
+        });
+      });
+    });
+
+    it('should report invalid multi input lines and empty the tables of the previous search', () => {
+      cy.visit('/triggerWorkflows/index');
+      cy.intercept('/searchSeqTrack/searchSeqTrackByMultiInput*').as('search');
+      cy.intercept('/triggerWorkflows/generateWarnings*').as('warnings');
+
+      cy.fixture('triggerWorkflows.json').then((alignment) => {
+        const fix = alignment[4];
+        const validLine = [fix.pids[0], fix.sampleTypes[0], fix.seqTypes[0], fix.seqReadTypes[0], fix.singleCells[0]]
+          .join(' ');
+
+        cy.get('a#multi-input-tab').click();
+        cy.get('textarea#multi-input-selection').invoke('val', validLine).trigger('input');
+        clickSearchButtonAndWait();
+        cy.get('#seqTrackTable tbody td.dataTables_empty').should('not.exist');
+
+        cy.get('textarea#multi-input-selection').invoke('val', `${validLine}\n,,;\n${validLine} extra`)
+          .trigger('input');
+        cy.get('button#searchSeqTrackButton').click();
+
+        cy.wait('@search').then((interception) => {
+          expect(interception.response.statusCode).to.eq(400);
+          expect(interception.response.body.message).to.contain('line(s) 2, 3:');
+        });
+
+        cy.get('div#seqTrackTable_processing').should('not.be.visible');
+        cy.get('button#searchSeqTrackButton').should('be.enabled');
+        ['seqTrackTable', 'bamTable', 'analysisTable', 'workflowTable'].forEach((table) => {
+          cy.get(`table#${table} tbody td.dataTables_empty`).should('exist');
+        });
+      });
+    });
+
     it('should search seq tracks by BAM ID and trigger alignment', () => {
       cy.visit('/triggerWorkflows/index');
       cy.intercept('/searchSeqTrack/searchSeqTrackByBamId*').as('search');
@@ -467,6 +527,7 @@ const clickSearchButtonAndWait = () => {
   cy.get('button#searchSeqTrackButton').click();
 
   cy.wait('@search').then((interception) => {
+    expect(interception.request.method).to.eq('POST');
     expect(interception.response.statusCode).to.eq(302);
   });
 

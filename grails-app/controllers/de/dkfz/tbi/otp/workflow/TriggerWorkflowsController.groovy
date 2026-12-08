@@ -34,8 +34,8 @@ import de.dkfz.tbi.otp.workflowExecution.decider.*
 @PreAuthorize("hasRole('ROLE_OPERATOR')")
 class TriggerWorkflowsController {
 
-    private static final String PARAM_KEY_SEQ_TRACKS = 'seqTracks[]'
-    private static final String PARAM_KEY_BAM_FILES = 'bamFiles[]'
+    private static final String PARAM_KEY_SEQ_TRACKS = 'seqTracks'
+    private static final String PARAM_KEY_BAM_FILES = 'bamFiles'
     private static final String PARAM_KEY_IGNORE_SEQ_GROUP = 'ignoreSeqPlatformGroup'
     private static final String PARAM_KEY_DECIDER_ACTIONS = 'deciderActions[]'
 
@@ -236,7 +236,6 @@ class TriggerWorkflowsController {
     }
 
     private Set<Long> getIdsFromParams(String key) {
-        return params[key] ? (params[key].getClass().isArray() ? params[key] :
-                [params[key]]).collect { it as long } : []
+        return (params[key] as String ?: '').split(',')*.trim().findAll().collect { it as long } as Set<Long>
     }
 }
