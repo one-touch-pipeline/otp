@@ -224,6 +224,7 @@ class SecurityConfiguration {
                                     "/webjars/datatables-plugins/**",
                                     "/webjars/datatables/**",
                                     "/webjars/jquery/**",
+                                    "/webjars/jquery-migrate/**",
                                     "/webjars/datatables.net-scroller/**",
                                     "/webjars/datatables-buttons/**",
                             ).permitAll()

@@ -115,7 +115,10 @@ class OtpTagLib {
     def assetVersion = { Map asset ->
         switch (asset.name) {
             case "jquery":
-                out << "3.7.1"
+                out << "4.1.0"
+                break
+            case "jquery-migrate":
+                out << "4.0.2"
                 break
             default: out << ""
         }

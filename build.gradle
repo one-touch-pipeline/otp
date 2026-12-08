@@ -596,11 +596,12 @@ dependencies {
     implementation 'org.apache.httpcomponents:httpcore:4.4.16'
 
     // JS and CSS libraries
-    implementation 'org.webjars:jquery:3.7.1'
+    implementation 'org.webjars:jquery:4.1.0'
+    implementation 'org.webjars.npm:jquery-migrate:4.0.2'
     implementation 'org.webjars:bootstrap:5.3.8'
     implementation 'org.webjars.npm:bootstrap-icons:1.13.2'
     implementation 'org.webjars.npm:ttskch__select2-bootstrap4-theme:1.5.2'
-    implementation 'org.webjars:select2:4.0.13'
+    implementation 'org.webjars.npm:select2:4.1.0'
     implementation 'org.webjars:datatables:1.13.5'
     implementation 'org.webjars:datatables-buttons:2.4.1'
     implementation 'org.webjars:datatables-fixedcolumns:3.2.2'
@@ -682,8 +683,10 @@ assets {
     excludes = [
             '**/chart.js/**/*',
             '**/chartjs-plugin-datalabels/**/*',
+            '**/jquery-migrate/**/*',
             '**/datatables-fixedcolumns/*/css/fixedColumns.bootstrap4.scss',
             '**/ttskch__select2-bootstrap4-theme/**/*.scss',
+            '**/select2/*/src/**/*',
             '**/datatables-plugins/**/*',
 
             // diverse file formats existing in webjars, but not needed to be delivered as assert

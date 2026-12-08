@@ -162,7 +162,7 @@ describe('Check reference genome overview page', () => {
           cy.get('td').each(($col, $idx) => {
             if ($idx < 9) {
               cy.wrap($col).find('button.js-edit').should('be.visible').click({ multiple: true });
-              cy.wrap($col).find('input').should('exist').and('be.visible');
+              cy.wrap($col).find('input, .select2-search__field').should('exist').and('be.visible');
               cy.wrap($col).find('button.save').should('be.visible').and('be.enabled');
               cy.wrap($col).find('button.cancel').should('be.visible').and('be.enabled');
               cy.wrap($col).find('button.cancel').click({ multiple: true });
@@ -366,8 +366,8 @@ describe('Check reference genome overview page', () => {
       cy.get('table tr:has(td)').eq(2).find('td').eq(2)
         .within(() => {
           cy.get('div.edit-switch-multi-drop-down').then(($switch) => {
-            if ($switch.find('span.select2-selection__choice__remove').length > 0) {
-              cy.wrap($switch).find('span.select2-selection__choice__remove').each(($x) => {
+            if ($switch.find('.select2-selection__choice__remove').length > 0) {
+              cy.wrap($switch).find('.select2-selection__choice__remove').each(($x) => {
                 const parentElms = $x.parentsUntil('p.edit-switch-editor');
                 const select2Elm = parentElms[parentElms.length - 1];
                 cy.wrap(select2Elm).should('have.attr', 'data-select2-id');

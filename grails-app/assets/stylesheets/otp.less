@@ -273,6 +273,19 @@ label {
     }
 }
 
+/* Select2 4.1 renders the multi-select "remove" (×) as a <button> instead of a <span>.
+ * ttskch__select2-bootstrap4-theme 1.5.2 was written for 4.0.x and never resets the browser's
+ * default button styling, so reset it here to keep the 4.0.x look.
+ */
+.select2-container--bootstrap4 .select2-selection--multiple .select2-selection__choice__remove {
+    background: transparent;
+    border: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: inherit;
+    line-height: inherit;
+}
+
 /* EMBEDDED PROPERTIES */
 fieldset.embedded {
     .no-box-shadow;

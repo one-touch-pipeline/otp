@@ -27,6 +27,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
     <title><g:layoutTitle default="OTP"/></title>
     <script type="text/javascript" src="${otp.serverUrl()}/webjars/jquery/${otp.assetVersion([name: 'jquery'])}/jquery.js"></script>
+    <script type="text/javascript" src="${otp.serverUrl()}/webjars/jquery-migrate/${otp.assetVersion([name: 'jquery-migrate'])}/dist/jquery-migrate.min.js"></script>
     <script type="text/javascript" src="${otp.serverUrl()}/webjars/datatables/1.13.5/js/jquery.dataTables.js"></script>
     <script type="text/javascript" src="${otp.serverUrl()}/webjars/bootstrap/5.3.8/js/bootstrap.bundle.js"></script>
     <asset:javascript src="modules/defaultPageDependencies.js"/>

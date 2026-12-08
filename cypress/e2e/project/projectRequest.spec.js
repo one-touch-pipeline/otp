@@ -71,7 +71,7 @@ describe('Check projectRequest page', () => {
     if (request.approximateNumberOfSamples) {
       cy.get('input#approxNoOfSamples').type(request.approximateNumberOfSamples);
     }
-    cy.get('select#keywords').parent().find('input').type(request.keywords, { force: true });
+    cy.get('select#keywords').parent().find('.select2-search__field').type(request.keywords, { force: true });
     cy.get('select#storagePeriod').select(request.storagePeriod, { force: true });
     if (request.speciesWithStrainList) {
       cy.get('select#speciesWithStrainList').select(request.speciesWithStrainList, { force: true });
@@ -279,7 +279,7 @@ describe('Check projectRequest page', () => {
 
           cy.fixture('projectRequest.json').then((requests) => {
             if (requests[draftIdx].speciesWithStrainList) {
-              cy.get('select#speciesWithStrainList').parent().find('input')
+              cy.get('select#speciesWithStrainList').parent().find('.select2-search__field')
                 .type(requests[1].speciesWithStrainList, { force: true });
             }
           });
@@ -497,7 +497,7 @@ describe('Check projectRequest page', () => {
         cy.get('input#name').type(`${request[3].projectName} ${randomProject}`);
         cy.get('textarea#description').type(request[3].description);
         cy.get('input#approxNoOfSamples').type(request[3].approximateNumberOfSamples);
-        cy.get('select#keywords').parent().find('input').type(request[3].keywords, { force: true });
+        cy.get('select#keywords').parent().find('.select2-search__field').type(request[3].keywords, { force: true });
         cy.get('select#storagePeriod').select(request[3].storagePeriod, { force: true });
         cy.get('select#speciesWithStrainList').select(request[3].speciesWithStrainList, { force: true });
         cy.get('select#seqTypesList').select(0, { force: true });
@@ -639,7 +639,7 @@ describe('Check projectRequest page', () => {
       cy.get('input#name').type(`validation-um ${randomProject}`);
       cy.get('textarea#description')
         .type('my-description: hello world, this is a description that is longer than 50 chars.');
-      cy.get('select#keywords').parent().find('input').type('keyword1{enter}', { force: true });
+      cy.get('select#keywords').parent().find('.select2-search__field').type('keyword1{enter}', { force: true });
       cy.get('select#storagePeriod').select('Store data for ten years', { force: true });
       addPiClearUserTab();
 
@@ -661,7 +661,7 @@ describe('Check projectRequest page', () => {
       cy.get('input#name').type(`validation-storage ${randomProject}`);
       cy.get('textarea#description')
         .type('my-description: hello world, this is a description that is longer than 50 chars.');
-      cy.get('select#keywords').parent().find('input').type('keyword1{enter}', { force: true });
+      cy.get('select#keywords').parent().find('.select2-search__field').type('keyword1{enter}', { force: true });
       cy.get('select#storagePeriod').select('Store data until given deletion date:', { force: true });
       addPiClearUserTab();
 
@@ -682,7 +682,7 @@ describe('Check projectRequest page', () => {
       cy.get('input#name').type(`validation-storage-past ${randomProject}`);
       cy.get('textarea#description')
         .type('my-description: hello world, this is a description that is longer than 50 chars.');
-      cy.get('select#keywords').parent().find('input').type('keyword1{enter}', { force: true });
+      cy.get('select#keywords').parent().find('.select2-search__field').type('keyword1{enter}', { force: true });
       cy.get('select#storagePeriod').select('Store data until given deletion date:', { force: true });
       cy.get('input#storageUntil').type('2020-01-01');
       addPiClearUserTab();
@@ -760,7 +760,7 @@ describe('Check projectRequest page', () => {
       cy.get('textarea#description')
         .type('my-description: hello world, this is a description that is longer than 50 chars.');
       cy.get('input#approxNoOfSamples').type('50');
-      cy.get('select#keywords').parent().find('input').type('keyword1{enter}', { force: true });
+      cy.get('select#keywords').parent().find('.select2-search__field').type('keyword1{enter}', { force: true });
       cy.get('select#storagePeriod').select('Store data for ten years', { force: true });
       cy.get('select#speciesWithStrainList').select('Mouse (Mus caroli) [Unknown]', { force: true });
       cy.get('select#seqTypesList').select(0, { force: true });
