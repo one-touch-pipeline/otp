@@ -38,7 +38,7 @@ RUN if [ "$GRADLE_PROXY_ENABLED" = "true" ] ; then \
 
 RUN ./gradlew war
 
-FROM tomcat:9.0-jre17
+FROM tomcat:9.0.124-jre17-temurin-noble
 
 COPY --from=builder /home/otp/build/libs/otp.war /usr/local/tomcat/webapps/
 

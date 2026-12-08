@@ -24,9 +24,8 @@ set -euxo pipefail
 
 cd docker/database
 
-if ! podman image exists otp-postgres; then
-  buildah bud -t otp-postgres .
-fi
+# always rebuild, so an existing image doesn't keep an outdated base image after the Dockerfile changed
+buildah bud -t otp-postgres .
 
 podman pod rm -f otp-postgres || true
 podman container rm -fv otp-postgres || true

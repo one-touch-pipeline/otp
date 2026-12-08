@@ -19,7 +19,7 @@
 # SOFTWARE.
 
 # documentation: https://hub.docker.com/r/linuxserver/openssh-server
-FROM ghcr.io/linuxserver/openssh-server
+FROM ghcr.io/linuxserver/openssh-server:10.3_p1-r2-ls243
 
 # The Groovy Version that we want to install
 ARG GROOVY_VERSION=3.0.25

@@ -18,7 +18,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-FROM ghcr.io/linuxserver/openssh-server
+FROM ghcr.io/linuxserver/openssh-server:10.3_p1-r2-ls243
 
 ADD *.sh /custom-cont-init.d/
 RUN chmod +x /custom-cont-init.d/*.sh

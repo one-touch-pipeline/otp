@@ -29,7 +29,7 @@ services:
     env_file:
       - .env
     # Image built and pushed by the `build-dev-postgres-image` job in .gitlab-ci-create-image.yml
-    image: registry.gitlab.com/one-touch-pipeline/otp/otp-dev-postgres:2026-07-24
+    image: registry.gitlab.com/one-touch-pipeline/otp/otp-dev-postgres:2026-11-20
     ports:
       - "${HOST_IP:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -39,7 +39,7 @@ services:
 
   keycloak:
     # Image built and pushed by the `build-dev-keycloak-image` job in .gitlab-ci-create-image.yml
-    image: registry.gitlab.com/one-touch-pipeline/otp/otp-dev-keycloak:2026-07-24
+    image: registry.gitlab.com/one-touch-pipeline/otp/otp-dev-keycloak:2026-11-20
     container_name: otp-dev-keycloak
     env_file:
       - .env
@@ -55,7 +55,7 @@ services:
   open-ldap:
     container_name: otp-dev-ldap
     # Image built and pushed by the `build-dev-ldap-image` job in .gitlab-ci-create-image.yml
-    image: registry.gitlab.com/one-touch-pipeline/otp/otp-dev-ldap:2026-07-24
+    image: registry.gitlab.com/one-touch-pipeline/otp/otp-dev-ldap:2026-11-20
     ports:
       - "${HOST_IP:-127.0.0.1}:${OPEN_LDAP_PORT:-1389}:389"
     volumes:
@@ -66,20 +66,26 @@ services:
       otp:
 
   php-ldap-admin:
-    image: osixia/phpldapadmin:latest
+    image: phpldapadmin/phpldapadmin:2.3.12
     container_name: otp-dev-ldap-admin
     ports:
-      - "${HOST_IP:-127.0.0.1}:${PHP_LDAP_ADMIN_PORT:-8090}:80"
+      - "${HOST_IP:-127.0.0.1}:${PHP_LDAP_ADMIN_PORT:-8090}:8080"
+    # Log in with user "admin" and the LDAP admin password (LDAP_ADMIN_PASSWORD in docker/ldap/environment).
+    # The admin entry it logs in to is created by docker/ldap/bootstrap/custom/00-admin-entry.ldif.
     environment:
-      PHPLDAPADMIN_LDAP_HOSTS: open-ldap
-      PHPLDAPADMIN_HTTPS: "false"
+      LDAP_HOST: open-ldap
+      LDAP_BASE_DN: dc=otpldap,dc=dev
+      # account used to look up the login user, anonymous reads are not allowed
+      LDAP_USERNAME: cn=admin,dc=otpldap,dc=dev
+      LDAP_PASSWORD: Adm1n!
+      LDAP_LOGIN_OBJECTCLASS: uidObject
     networks:
       otp:
 
   openssh-server:
     container_name: otp-dev-ssh-server
     # Image built and pushed by the `build-dev-ssh-image` job in .gitlab-ci-create-image.yml
-    image: registry.gitlab.com/one-touch-pipeline/otp/otp-dev-ssh:2026-07-24
+    image: registry.gitlab.com/one-touch-pipeline/otp/otp-dev-ssh:2026-11-20
     env_file:
       - .env
     volumes:
@@ -90,7 +96,7 @@ services:
       otp:
 
   mailhog:
-    image: mailhog/mailhog:latest
+    image: mailhog/mailhog:v1.0.1
     container_name: otp-dev-mailhog
     ports:
       - "${HOST_IP:-127.0.0.1}:${MAILHOG_PORT_GUI:-8025}:8025"
@@ -133,7 +139,7 @@ services:
   prometheus:
     profiles:
       - monitoring
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.16.0
     volumes:
       - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     networks:
@@ -142,7 +148,7 @@ services:
   grafana:
     profiles:
       - monitoring
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.3.1
     depends_on:
       - prometheus
     ports:

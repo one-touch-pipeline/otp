@@ -18,7 +18,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-FROM osixia/openldap:1.4.0
+FROM osixia/openldap:1.5.0
 
 ADD bootstrap/base /container/service/slapd/assets/config/bootstrap/ldif
 ADD bootstrap/custom /container/service/slapd/assets/config/bootstrap/ldif/custom

@@ -24,7 +24,7 @@
 .build-image:
   when: manual
   image:
-    name: gcr.io/kaniko-project/executor:debug
+    name: !reference [ .ci-images, kaniko, image ]
     entrypoint: [ "" ]
   stage: build
   needs: []
@@ -48,7 +48,6 @@
       --context "${CONTEXT}/"
       --dockerfile "./${DOCKERFILE:-Dockerfile}"
       --destination "${CI_REGISTRY_IMAGE}/${IMAGE_NAME}:${CURRENT_DATE_TAG}"
-      --destination "${CI_REGISTRY_IMAGE}/${IMAGE_NAME}:latest"
 
 build-base-image:
   extends: .build-image
@@ -104,3 +103,26 @@ build-dev-ssh-image:
     IMAGE_NAME: otp-dev-ssh
     CONTEXT: "${CI_PROJECT_DIR}/docker/ssh/"
     PATH_CHECK_CHANGES: docker/ssh/**/*
+
+
+# Fails, if the build context of one of the images above changed on the branch, but a reference to the image still
+# uses the tag from master, e.g. a Dependabot MR changing a FROM line without the image being rebuilt.
+check image tags updated:
+  stage: checks
+  dependencies: [ ]
+  needs: [ ]
+  cache: [ ]
+  variables:
+    GIT_DEPTH: "0" # the check compares with the merge base of origin/master
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
+      changes:
+        compare_to: 'refs/heads/master'
+        paths:
+          - docker/**/*
+          - .gitlab-ci-create-image.yml
+          - devScripts/gitlab-ci/create-image/check-image-tags-updated.sh
+  script:
+    - devScripts/gitlab-ci/create-image/check-image-tags-updated.sh

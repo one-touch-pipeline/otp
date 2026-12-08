@@ -18,7 +18,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-FROM postgres:15.8-bullseye
+FROM postgres:15.20-trixie
 MAINTAINER OTP Developers <otp-devel@dkfz-heidelberg.de>
 
 ADD *.sql /docker-entrypoint-initdb.d/

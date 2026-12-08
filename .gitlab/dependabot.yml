@@ -91,3 +91,65 @@ updates:
       # cypress 16.0 removed used methods, needs update via issue: https://one-touch-pipeline.myjetbrains.com/youtrack/issue/otp-3076
       - dependency-name: "cypress"
         update-types: [ "version-update:semver-major" ]
+
+  # Docker images
+  #
+  # Dependabot can't read .gitlab-ci*.yml. The third-party CI images (groovy, postgres, dind, kaniko, license-finder)
+  # are therefore kept in .gitlab/ci/values-ci-images.yml, which the `docker` entry below reads. The postgres tag
+  # there must stay the same as in the postgres Dockerfiles.
+  #
+  # OTP's own images (registry.gitlab.com/one-touch-pipeline/*) are ignored: their date tags are bumped by hand in the
+  # same MR that rebuilds them. When Dependabot changes a FROM line in docker/, run the matching manual build-*-image
+  # job on the MR branch and commit the new date tag to that branch before merging. The CI job 'check image tags
+  # updated' fails the MR pipeline until that is done.
+  #
+  # "/docker/*" picks up every directory below docker/, so a new image directory doesn't need to be added here.
+  # Directories without Dockerfiles are skipped.
+  #
+  # Dependabot names a docker dependency without its registry host, so `dependency-name` must leave the host out:
+  # "one-touch-pipeline/*" matches registry.gitlab.com/one-touch-pipeline/..., "registry.gitlab.com/..." matches nothing.
+  - package-ecosystem: docker
+    name: docker
+    directories:
+      - /.gitlab/ci
+      - "/docker/*"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "Update: "
+    rebase-strategy: none
+    ignore:
+      - dependency-name: "one-touch-pipeline/*"
+      # keep the major versions used in production
+      - dependency-name: "postgres"
+        update-types: [ "version-update:semver-major" ]
+      - dependency-name: "tomcat"
+        update-types: [ "version-update:semver-major" ]
+      - dependency-name: "keycloak/keycloak"
+        update-types: [ "version-update:semver-major" ]
+      # docker/ssh and docker/mocked-workflow-test are also matched by "/docker/*", but openssh-server is updated
+      # monthly by the docker-openssh-server entry below. Removing this line makes the updates weekly again.
+      - dependency-name: "linuxserver/openssh-server"
+  # linuxserver.io publishes a new openssh-server tag every week or two, and each update needs two image rebuilds,
+  # so this entry has its own monthly pipeline schedule in otp-dependabot
+  - package-ecosystem: docker
+    name: docker-openssh-server
+    directories:
+      - /docker/ssh
+      - /docker/mocked-workflow-test
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "Update: "
+    rebase-strategy: none
+    ignore:
+      - dependency-name: "one-touch-pipeline/*"
+  - package-ecosystem: docker-compose
+    name: docker-compose
+    directories:
+      - /
+      - "/docker/*"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "Update: "
+    rebase-strategy: none
+    ignore:
+      - dependency-name: "one-touch-pipeline/*"

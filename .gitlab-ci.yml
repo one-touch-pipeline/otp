@@ -65,7 +65,7 @@ license_scanning:
   dependencies: [ ]
   needs: [ ]
   image:
-    name: registry.gitlab.com/gitlab-org/security-products/analyzers/license-finder:latest
+    name: !reference [ .ci-images, license-finder, image ]
     entrypoint: [ "" ]
   variables:
     LM_REPORT_VERSION: "2.1"
@@ -82,7 +82,7 @@ license_scanning:
       license_scanning: gl-license-scanning-report.json
 
 new licenses:
-  image: groovy:3.0-jdk17-alpine
+  image: !reference [ .ci-images, groovy, image ]
   stage: scanning
   needs: ["license_scanning"]
   rules:

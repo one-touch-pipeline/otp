@@ -1,0 +1,42 @@
+---
+# Copyright 2011-2026 The OTP authors
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+# Third-party images used by the CI jobs, in one place so Dependabot can update them.
+#
+# Dependabot can't read .gitlab-ci*.yml. Its docker ecosystem does read `image: <name>:<tag>` lines in YAML files,
+# but only in files named like Helm values files (values*.yml) and not starting with a dot, so this file is named
+# values-ci-images.yml and listed in .gitlab/dependabot.yml.
+# The jobs use these images via `!reference [.ci-images, <key>, image]`.
+#
+# Keep every entry in the plain `image: <name>:<tag>` form, otherwise Dependabot doesn't see it.
+# The postgres tag must match the postgres Dockerfiles in docker/database and docker/integration-test-build-database.
+
+.ci-images:
+  groovy:
+    image: groovy:3.0.25-jdk17-alpine
+  postgres:
+    image: postgres:15.20-trixie
+  dind:
+    image: docker:28.5.2-dind
+  kaniko:
+    image: gcr.io/kaniko-project/executor:v1.24.0-debug
+  license-finder:
+    image: registry.gitlab.com/gitlab-org/security-products/analyzers/license-finder:4.2.0

@@ -35,7 +35,6 @@ include:
 # ------------------------------------------------------
 
 .abstract_trigger_deployment:
-  image: centos:7
   stage: trigger deployment
   dependencies: []
   script:
