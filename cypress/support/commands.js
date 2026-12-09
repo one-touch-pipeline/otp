@@ -63,14 +63,23 @@ const login = (username, password) => {
   });
 };
 
+/**
+ * `cy.env` does not use the `defaultCommandTimeout` but a fixed 4s, which a short stall of the CI runner exceeds
+ * (otp-3083). Use the `defaultCommandTimeout` unless a timeout is given explicitly.
+ */
+Cypress.Commands.overwrite('env', (originalFn, keys, options) => {
+  'use strict';
+
+  return originalFn(keys, { ...options, timeout: options?.timeout ?? Cypress.config('defaultCommandTimeout') });
+});
+
 /** Logging in as user, departmentHead, operator, departmentDeputy */
 Cypress.Commands.add('loginAs', (type) => {
   'use strict';
 
   const username = Cypress.expose(`${type}_username`);
 
-  // `cy.env` does not use the `defaultCommandTimeout` but a fixed 4s, which a short stall of the CI runner exceeds
-  cy.env([`${type}_password`], { timeout: Cypress.config('defaultCommandTimeout') }).then((env) => {
+  cy.env([`${type}_password`]).then((env) => {
     login(username, env[`${type}_password`]);
   });
 });
