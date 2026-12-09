@@ -29,6 +29,7 @@ import noLocalDateGetters from "./eslint-rules/no-local-date-getters.mjs";
 import requireCodeInComments from "./eslint-rules/require-code-in-comments.mjs";
 import requireCypressResponseStatus from "./eslint-rules/require-cypress-response-status.mjs";
 import requireInterceptAliasWait from "./eslint-rules/require-intercept-alias-wait.mjs";
+import requireJqueryPseudoClassColon from "./eslint-rules/require-jquery-pseudo-class-colon.mjs";
 
 export default [
   js.configs.recommended,
@@ -48,7 +49,8 @@ export default [
           "no-local-date-getters": noLocalDateGetters,
           "require-code-in-comments": requireCodeInComments,
           "require-cypress-response-status": requireCypressResponseStatus,
-          "require-intercept-alias-wait": requireInterceptAliasWait
+          "require-intercept-alias-wait": requireInterceptAliasWait,
+          "require-jquery-pseudo-class-colon": requireJqueryPseudoClassColon
         }
       }
     },
@@ -117,6 +119,7 @@ export default [
       'cypress/no-pause': 'error',
       'local/no-local-date-getters': 'error',
       'local/require-cypress-response-status': 'error',
+      'local/require-jquery-pseudo-class-colon': 'error',
       // short random values are neither unique nor distinguishable from existing data
       'no-restricted-properties': [
         'error',
