@@ -28,6 +28,7 @@ import globals from "globals";
 import noLocalDateGetters from "./eslint-rules/no-local-date-getters.mjs";
 import requireCodeInComments from "./eslint-rules/require-code-in-comments.mjs";
 import requireCypressResponseStatus from "./eslint-rules/require-cypress-response-status.mjs";
+import requireInterceptAliasWait from "./eslint-rules/require-intercept-alias-wait.mjs";
 
 export default [
   js.configs.recommended,
@@ -46,7 +47,8 @@ export default [
         rules: {
           "no-local-date-getters": noLocalDateGetters,
           "require-code-in-comments": requireCodeInComments,
-          "require-cypress-response-status": requireCypressResponseStatus
+          "require-cypress-response-status": requireCypressResponseStatus,
+          "require-intercept-alias-wait": requireInterceptAliasWait
         }
       }
     },
@@ -134,6 +136,13 @@ export default [
           ignoreTemplateLiterals: true
         }
       ]
+    }
+  },
+  {
+    // aliases of custom commands in support files are awaited by other commands
+    files: ["cypress/e2e/**/*.js"],
+    rules: {
+      'local/require-intercept-alias-wait': 'error'
     }
   }
 ];

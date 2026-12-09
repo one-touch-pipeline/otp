@@ -284,6 +284,7 @@ describe('Check projectRequest page', () => {
           selectProjectRequest(draftIdx);
 
           cy.get('input#edit-request-btn').click();
+          cy.wait('@projectRequestIndex').its('response.statusCode').should('eq', 302);
           cy.location('pathname').should('match', /^\/projectRequest\/index/);
 
           cy.fixture('projectRequest.json').then((requests) => {
@@ -294,6 +295,7 @@ describe('Check projectRequest page', () => {
           });
 
           cy.get('input#saveIndex-request-btn').click();
+          cy.wait('@projectRequestIndex').its('response.statusCode').should('eq', 302);
           cy.location('pathname').should('match', /^\/projectRequest\/view\//);
           cy.get('#otpToastBox .otpSuccessToast').should('exist');
         });
@@ -493,6 +495,7 @@ describe('Check projectRequest page', () => {
         cy.get('.pi-user-form select.pi-selector').first()
           .find('option:contains("margarett (Margarett Mclaughin)")')
           .should('have.length', 1);
+        cy.get('@getPIs.all').should('have.length.at.least', 2);
       });
     });
 

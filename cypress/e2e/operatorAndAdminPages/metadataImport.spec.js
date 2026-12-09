@@ -32,6 +32,7 @@ describe('Check metadata import page', () => {
       cy.intercept('/bulkSampleCreation/index*').as('index');
 
       cy.visit('/bulkSampleCreation/index');
+      cy.wait('@index').its('response.statusCode').should('eq', 200);
 
       cy.get('select#delimiter').select(',', { force: true });
       cy.fixture('bulkSampleCreation.txt').then((text) => {
@@ -333,6 +334,7 @@ describe('Check metadata import page', () => {
 
       cy.get('#validate-btn').should('not.be.disabled');
       cy.get('#import-btn').should('be.disabled');
+      cy.get('@validate.all').should('have.length', 0);
     });
 
     it('should uncheck data-existence checkbox and not auto-trigger validation when autoValidation=OFF and dataExistenceValidator=OFF', () => {
@@ -346,6 +348,7 @@ describe('Check metadata import page', () => {
 
       cy.get('#validate-btn').should('not.be.disabled');
       cy.get('#import-btn').should('be.disabled');
+      cy.get('@validate.all').should('have.length', 0);
     });
   });
 

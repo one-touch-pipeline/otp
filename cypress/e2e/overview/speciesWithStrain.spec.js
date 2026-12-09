@@ -28,10 +28,10 @@ describe('test for species with strain page', () => {
       cy.loginAs('operator');
       cy.fixture('speciesWithStrain').as('fixture');
       cy.visit('/speciesWithStrain/index');
-      cy.intercept('/speciesWithStrain/index*').as('reload');
     });
 
     it('should create a new strain', () => {
+      cy.intercept('/speciesWithStrain/index*').as('reload');
       cy.intercept('/speciesWithStrain/createStrain*').as('createStrain');
       cy.fixture('speciesWithStrain').then((fixture) => {
         cy.get('input#strain-input').clear();
@@ -47,6 +47,7 @@ describe('test for species with strain page', () => {
     });
 
     it('should create a new species', () => {
+      cy.intercept('/speciesWithStrain/index*').as('reload');
       cy.intercept('/speciesWithStrain/createSpecies*').as('createSpecies');
       cy.fixture('speciesWithStrain').then((fixture) => {
         cy.get('#common-name-input').clear();
@@ -66,6 +67,7 @@ describe('test for species with strain page', () => {
     });
 
     it('should create a new species with strain', () => {
+      cy.intercept('/speciesWithStrain/index*').as('reload');
       cy.intercept('/speciesWithStrain/createSpeciesWithStrain*').as('createSpeciesWithStrain');
       cy.fixture('speciesWithStrain').then((fixture) => {
         cy.get('select#species-select').select(fixture.speciesName, { force: true });
@@ -102,6 +104,7 @@ describe('test for species with strain page', () => {
     });
 
     it('should set an species with strain to legacy and undo it again', () => {
+      cy.intercept('/speciesWithStrain/index*').as('reload');
       cy.intercept('/speciesWithStrain/changeLegacyState*').as('changeLegacyState');
       cy.get('#species-with-strain-list li li').eq(0).find('.legacy-container label').click();
 

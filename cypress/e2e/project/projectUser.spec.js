@@ -241,6 +241,7 @@ describe('Check projectUser page', () => {
 
       cy.get('div[name="PI"]').should('exist');
       cy.get('div[name="BIOINFORMATICIAN"]').should('exist');
+      cy.get('@addRole.all').should('have.length', 0);
     });
 
     it('should be able to add and remove non pi role', () => {
@@ -293,6 +294,7 @@ describe('Check projectUser page', () => {
       cy.intercept('/projectUser/addRoleToUserProjectRole*').as('addRole');
 
       cy.get('select[name="newRoles"]').should('not.exist');
+      cy.get('@addRole.all').should('have.length', 0);
     });
 
     it('should see own deactivate button', () => {

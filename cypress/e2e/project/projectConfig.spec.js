@@ -42,7 +42,6 @@ describe('Check projectConfig page', () => {
   context('when user is an operator', () => {
     beforeEach(() => {
       cy.loginAs('operator');
-      cy.intercept('/projectConfig/updateProjectField*').as('updateProjectField');
       cy.visit('/projectConfig/index');
     });
 
@@ -57,6 +56,7 @@ describe('Check projectConfig page', () => {
     });
 
     it('should update the project type', () => {
+      cy.intercept('/projectConfig/updateProjectField*').as('updateProjectField');
       const cellKey = 'Project Type';
 
       cy.get('td').contains(cellKey).siblings().last()
@@ -176,6 +176,7 @@ describe('Check projectConfig page', () => {
     });
 
     it('should update the description', () => {
+      cy.intercept('/projectConfig/updateProjectField*').as('updateProjectField');
       const cellKey = 'Description';
 
       cy.get('td').contains(cellKey).siblings().last()
@@ -192,6 +193,7 @@ describe('Check projectConfig page', () => {
     });
 
     it('should update the related projects', () => {
+      cy.intercept('/projectConfig/updateProjectField*').as('updateProjectField');
       const cellKey = 'Related Projects';
 
       cy.get('td').contains(cellKey).siblings().last()
@@ -226,24 +228,28 @@ describe('Check projectConfig page', () => {
     });
 
     it('should update the storage until date', () => {
+      cy.intercept('/projectConfig/updateProjectField*').as('updateProjectField');
       const cellKey = 'Storage Until';
       checkProjectDateField(cellKey, '2022-01-01');
       cy.wait('@updateProjectField').its('response.statusCode').should('eq', 200);
     });
 
     it('should update the delete on date', () => {
+      cy.intercept('/projectConfig/updateProjectField*').as('updateProjectField');
       const cellKey = 'Delete On';
       checkProjectDateField(cellKey, '2022-01-01');
       cy.wait('@updateProjectField').its('response.statusCode').should('eq', 200);
     });
 
     it('should be able to set the delete on date to null', () => {
+      cy.intercept('/projectConfig/updateProjectField*').as('updateProjectField');
       const cellKey = 'Delete On';
       checkProjectDateField(cellKey, '2022-01-01');
       cy.wait('@updateProjectField').its('response.statusCode').should('eq', 200);
     });
 
     it('should update the name in metadata files', () => {
+      cy.intercept('/projectConfig/updateProjectField*').as('updateProjectField');
       const cellKey = 'Name in Metadata Files';
 
       cy.get('td').contains(cellKey).siblings().last()
@@ -390,6 +396,7 @@ describe('Check projectConfig page', () => {
     });
 
     it('should update the internal notes', () => {
+      cy.intercept('/projectConfig/updateProjectField*').as('updateProjectField');
       const cellKey = 'Internal Notes';
 
       cy.get('td').contains(cellKey).siblings().last()
@@ -424,6 +431,7 @@ describe('Check projectConfig page', () => {
     });
 
     it('should update the end date', () => {
+      cy.intercept('/projectConfig/updateProjectField*').as('updateProjectField');
       const cellKey = 'End Date';
 
       cy.get('td').contains(cellKey).siblings().last()

@@ -25,7 +25,6 @@ describe('Check projectSeqPlatformGroup page', () => {
 
   context('when user is an operator', () => {
     beforeEach(() => {
-      cy.intercept('/projectSeqPlatformGroup/update*').as('updateProjectSeqPlatformGroup');
       cy.loginAs('operator');
       cy.visit('/workflowSelection/index');
       cy.get('table#mergingCriteriaTable tr td').find('a').eq(1).click({ force: true });
@@ -38,6 +37,7 @@ describe('Check projectSeqPlatformGroup page', () => {
 
 
     it('should update Library Prep. Kit', () => {
+      cy.intercept('/projectSeqPlatformGroup/update*').as('updateProjectSeqPlatformGroup');
       cy.get('input#libPrepKit').should('be.checked');
       cy.get('input#libPrepKit').uncheck();
 
@@ -49,6 +49,7 @@ describe('Check projectSeqPlatformGroup page', () => {
 
 
     it('should update Seq. Platform/Chemical Version', () => {
+      cy.intercept('/projectSeqPlatformGroup/update*').as('updateProjectSeqPlatformGroup');
       cy.get('select#useSeqPlatformGroup').should('have.value', 'USE_OTP_DEFAULT');
       cy.get('select#useSeqPlatformGroup').select('USE_PROJECT_SEQ_TYPE_SPECIFIC', { force: true });
 
@@ -73,6 +74,7 @@ describe('Check projectSeqPlatformGroup page', () => {
 
 
     it('should copy seq. platform group into another merging criteria', () => {
+      cy.intercept('/projectSeqPlatformGroup/update*').as('updateProjectSeqPlatformGroup');
       cy.intercept('/projectSeqPlatformGroup/index*').as('projectSeqPlatformGroupIndex');
       cy.intercept('/projectSeqPlatformGroup/searchForSeqPlatformGroups*').as('searchForSeqPlatformGroups');
       cy.intercept('/projectSeqPlatformGroup/copySeqPlatformGroup*').as('copySeqPlatformGroup');
@@ -151,6 +153,7 @@ describe('Check projectSeqPlatformGroup page', () => {
 
 
     it('should change seq platform version back to default', () => {
+      cy.intercept('/projectSeqPlatformGroup/update*').as('updateProjectSeqPlatformGroup');
       cy.intercept('/projectSeqPlatformGroup/emptySeqPlatformGroup*').as('emptySeqPlatformGroup');
 
       setMergingCriteriaToDefault();

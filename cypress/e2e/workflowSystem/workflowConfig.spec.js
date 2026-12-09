@@ -261,6 +261,7 @@ describe('Check workflow config page', () => {
 
       cy.get('#otpToastBox').should('not.exist');
       cy.get('.selector').find('#workflowSelector').select('Cell Ranger', { force: true });
+      cy.wait('@buildConfig').its('response.statusCode').should('eq', 200);
       cy.visit('/workflowConfig/index?project=ExampleProject&selector.id=-1#workflowConfigModal');
       cy.get('#otpToastBox').should('exist').and('contain', 'Failed fetching Selector by selectorId: ');
     });

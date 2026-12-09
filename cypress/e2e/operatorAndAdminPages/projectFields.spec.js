@@ -55,11 +55,11 @@ describe('Check projectFields page', () => {
 
     context('when tab of index page is selected', () => {
       beforeEach(() => {
-        cy.intercept('/projectFields/updateField*').as('updateProjectField');
         cy.visit('/projectFields/index');
       });
 
       it('should update the name', () => {
+        cy.intercept('/projectFields/updateField*').as('updateProjectField');
         cy.get('td.name').first().find('button.edit').click();
 
         cy.get('@projectFields').then((fields) => {
@@ -75,6 +75,7 @@ describe('Check projectFields page', () => {
       });
 
       it('should update the config page tooltip', () => {
+        cy.intercept('/projectFields/updateField*').as('updateProjectField');
         cy.get('td.descriptionConfig').first().find('button.js-edit').click();
         cy.get('@projectFields').then((fields) => {
           cy.get('td.descriptionConfig').first().find('textarea.edit-switch-input').type(fields[1].descriptionConfig);
@@ -87,6 +88,7 @@ describe('Check projectFields page', () => {
       });
 
       it('should update the creation request page tooltip', () => {
+        cy.intercept('/projectFields/updateField*').as('updateProjectField');
         cy.get('td.descriptionRequest').first().find('button.js-edit').click();
         cy.get('@projectFields').then((fields) => {
           cy.get('td.descriptionRequest').first().find('textarea').as('descriptionRequestInput').focus();
@@ -100,6 +102,7 @@ describe('Check projectFields page', () => {
       });
 
       it('should update the sequencing project', () => {
+        cy.intercept('/projectFields/updateField*').as('updateProjectField');
         cy.get('td.seqProject').first().scrollIntoView();
         cy.get('td.seqProject').first().find('button.edit').click();
         cy.get('td.seqProject').first().find('select').select(1, { force: true });
@@ -111,6 +114,7 @@ describe('Check projectFields page', () => {
       });
 
       it('should update the user management project', () => {
+        cy.intercept('/projectFields/updateField*').as('updateProjectField');
         cy.get('td.usrManagementProject').first().scrollIntoView();
         cy.get('td.usrManagementProject').first().find('button.edit').click();
         cy.get('td.usrManagementProject').first().find('select').select(1, { force: true });
@@ -122,6 +126,7 @@ describe('Check projectFields page', () => {
       });
 
       it('should update the information provider', () => {
+        cy.intercept('/projectFields/updateField*').as('updateProjectField');
         cy.get('td.sourceOfData').first().scrollIntoView();
         cy.get('td.sourceOfData').first().find('button.edit').click();
         cy.get('td.sourceOfData').first().find('select').select(1, { force: true });
@@ -133,6 +138,7 @@ describe('Check projectFields page', () => {
       });
 
       it('should update the display on project config flag', () => {
+        cy.intercept('/projectFields/updateField*').as('updateProjectField');
         cy.get('td.projectDisplayOnConfigPage').first().scrollIntoView();
         cy.get('td.projectDisplayOnConfigPage').first().find('button.edit').click();
         cy.get('td.projectDisplayOnConfigPage').first().find('select').select(1, { force: true });
@@ -144,6 +150,7 @@ describe('Check projectFields page', () => {
       });
 
       it('should update the sorting number', () => {
+        cy.intercept('/projectFields/updateField*').as('updateProjectField');
         cy.get('td.sortingNumber').first().scrollIntoView();
         cy.get('td.sortingNumber').first().find('button.edit').click();
         cy.get('@projectFields').then((fields) => {
@@ -160,6 +167,7 @@ describe('Check projectFields page', () => {
       });
 
       it('should update the only changeable by operator flag', () => {
+        cy.intercept('/projectFields/updateField*').as('updateProjectField');
         cy.get('td.changeableByOperator').first().scrollIntoView();
         cy.get('td.changeableByOperator').first().find('button.edit').click();
         cy.get('td.changeableByOperator').first().find('button.toggle').click();
@@ -170,6 +178,7 @@ describe('Check projectFields page', () => {
       });
 
       it('should update the used externally flag', () => {
+        cy.intercept('/projectFields/updateField*').as('updateProjectField');
         cy.get('td.usedExternally').first().scrollIntoView();
         cy.get('td.usedExternally').first().find('button.edit').click();
         cy.get('td.usedExternally').first().find('button.toggle').click();
@@ -180,6 +189,7 @@ describe('Check projectFields page', () => {
       });
 
       it('should update the default value', () => {
+        cy.intercept('/projectFields/updateField*').as('updateProjectField');
         cy.get('td.defaultValue').first().find('button.js-edit').click();
         cy.get('@projectFields').then((fields) => {
           cy.get('td.defaultValue').first().find('textarea.edit-switch-input').type(fields[1].defaultValue);
@@ -208,6 +218,7 @@ describe('Check projectFields page', () => {
       });
 
       it('should update the predefined verifier', () => {
+        cy.intercept('/projectFields/updateField*').as('updateProjectField');
         cy.get('td.predefinedVerifier').first().scrollIntoView();
         cy.get('td.predefinedVerifier').first().find('button.edit').click();
         cy.get('td.predefinedVerifier').first().find('select').select('MULTI_LINE_TEXT', { force: true });
@@ -219,6 +230,7 @@ describe('Check projectFields page', () => {
       });
 
       it('should update the regular expression', () => {
+        cy.intercept('/projectFields/updateField*').as('updateProjectField');
         cy.get('td.regularExpression').first().find('button.js-edit').click();
         cy.get('@projectFields').then((fields) => {
           cy.get('td.regularExpression').first().find('input[type=text]').type(fields[1].regularExpression);
@@ -231,6 +243,7 @@ describe('Check projectFields page', () => {
       });
 
       it('should update the regular expression error message', () => {
+        cy.intercept('/projectFields/updateField*').as('updateProjectField');
         cy.get('td.regularExpressionErrorMsg').first().find('button.js-edit').click();
         cy.get('@projectFields').then((fields) => {
           cy.get('td.regularExpressionErrorMsg').first().find('input[type=text]')
@@ -244,6 +257,7 @@ describe('Check projectFields page', () => {
       });
 
       it('should update the legacy flag', () => {
+        cy.intercept('/projectFields/updateField*').as('updateProjectField');
         cy.get('td.legacy').first().scrollIntoView();
         cy.get('td.legacy').first().find('button.edit').click();
         cy.get('td.legacy').first().find('button.toggle').click();

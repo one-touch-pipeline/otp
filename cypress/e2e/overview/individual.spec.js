@@ -68,7 +68,7 @@ describe('test for individual page', () => {
 
     it('should add two sample names, edit these and remove them', () => {
       cy.fixture('individual.json').then((fixture) => {
-        cy.intercept(`/individual/editNewSampleIdentifier/${fixture.individualId}*`).as('editSampleIdentifier');
+        cy.intercept('POST', '/individual/editNewSampleIdentifier*').as('editSampleIdentifier');
         cy.visit(`/individual/show/${fixture.individualId}`);
 
         const sampleIdentifier1 = 'test123';
@@ -82,6 +82,7 @@ describe('test for individual page', () => {
         cy.get('@sampleContainer').find('input#newIdentifiersNames').eq(0).type(sampleIdentifier1);
         cy.get('@sampleContainer').find('input#newIdentifiersNames').eq(1).type(sampleIdentifier2);
         cy.get('@sampleContainer').find('input#update').click();
+        cy.wait('@editSampleIdentifier').its('response.statusCode').should('eq', 302);
 
         cy.get('@sampleContainer').contains(new RegExp(sampleIdentifier1, 'g')).should('exist');
         cy.get('@sampleContainer').contains(new RegExp(sampleIdentifier2, 'g')).should('exist');
@@ -93,6 +94,7 @@ describe('test for individual page', () => {
         cy.get('@sampleContainer').find('input[name="editedSampleIdentifiers[1].name"]').as('sampleIdentifierInput').clear();
         cy.get('@sampleIdentifierInput').type(sampleIdentifier2newName);
         cy.get('@sampleContainer').find('input#update').click();
+        cy.wait('@editSampleIdentifier').its('response.statusCode').should('eq', 302);
 
         cy.get('#individualSampleTbl').contains(new RegExp(sampleIdentifier2newName, 'g')).should('exist');
         cy.get('#individualSampleTbl').contains(new RegExp(sampleIdentifier1, 'g')).should('not.exist');
@@ -102,6 +104,7 @@ describe('test for individual page', () => {
         cy.get('@sampleContainer').find('.expandable-button').first().click();
         cy.get('@sampleContainer').find('input[name="editedSampleIdentifiers[0].delete"]').click();
         cy.get('@sampleContainer').find('input#update').click();
+        cy.wait('@editSampleIdentifier').its('response.statusCode').should('eq', 302);
 
         cy.get('#individualSampleTbl').contains(sampleIdentifier2newName).should('not.exist');
         cy.get('#individualSampleTbl').contains(sampleIdentifier1).should('not.exist');
