@@ -20,6 +20,8 @@
  * SOFTWARE.
  */
 
+import { uniqueNumber } from '../../support/uniqueValues';
+
 describe('Check projectCreation page', () => {
   'use strict';
 
@@ -30,7 +32,7 @@ describe('Check projectCreation page', () => {
     });
 
     it('should create project, when required values are set', () => {
-      const randomString = Cypress._.random(0, 1e6);
+      const randomString = uniqueNumber(6);
 
       cy.intercept('/projectCreation/save*').as('saveProject');
 

@@ -20,6 +20,8 @@
  * SOFTWARE.
  */
 
+import { uniqueNumber } from '../../support/uniqueValues';
+
 describe('Check rawSequenceFile pages', () => {
   'use strict';
 
@@ -61,7 +63,7 @@ describe('Check rawSequenceFile pages', () => {
 
           if (userRole === 'operator') {
           // Operator can edit comments
-            const comment = `This is a random ${Cypress._.random(0, 1e6)} comment.`;
+            const comment = `This is a random ${uniqueNumber(6)} comment.`;
             cy.get('textarea#comment-content').clear();
             cy.get('textarea#comment-content').type(comment);
             cy.get('button#button-save').click();

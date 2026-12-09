@@ -20,6 +20,8 @@
  * SOFTWARE.
  */
 
+import { uniqueName } from '../../support/uniqueValues';
+
 describe('Check workflow defaults', {
   retries: 1
 }, () => {
@@ -45,7 +47,7 @@ describe('Check workflow defaults', {
 
     it('should create a default, apply it to a project, then clean up both', () => {
       cy.fixture('workflowSelection.json').then((config) => {
-        const groupName = `Cypress Default ${Date.now()}`;
+        const groupName = uniqueName('Cypress Default ');
         const analysisConfig = config.analysis[0];
 
         // create the default
@@ -135,7 +137,7 @@ describe('Check workflow defaults', {
 
     it('should edit an existing default, renaming it and reassigning its workflow version', () => {
       cy.fixture('workflowSelection.json').then((config) => {
-        const groupName = `Cypress Editable Default ${Date.now()}`;
+        const groupName = uniqueName('Cypress Editable Default ');
         const renamedGroupName = `${groupName} (edited)`;
         const initialAnalysisConfig = config.analysis[0];
         const editedAnalysisConfig = config.analysis[1];
@@ -199,7 +201,7 @@ describe('Check workflow defaults', {
 
     it('should show an error toast when saving a default with a blank name', () => {
       cy.fixture('workflowSelection.json').then((config) => {
-        const groupName = `Cypress Invalid Default ${Date.now()}`;
+        const groupName = uniqueName('Cypress Invalid Default ');
         const analysisConfig = config.analysis[0];
 
         cy.intercept('/workflowSystemConfig/getWorkflowDefaultGroups*').as('getDefaults');
@@ -253,7 +255,7 @@ describe('Check workflow defaults', {
 
     it('should create a default with multiple entries and correctly handle removing an entry', () => {
       cy.fixture('workflowSelection.json').then((config) => {
-        const groupName = `Cypress Multi Entry Default ${Date.now()}`;
+        const groupName = uniqueName('Cypress Multi Entry Default ');
         const firstEntry = config.analysis[0];
         const secondEntry = config.analysis[1];
 

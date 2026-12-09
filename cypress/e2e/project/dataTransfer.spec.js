@@ -20,11 +20,13 @@
  * SOFTWARE.
  */
 
+import { uniqueName } from '../../support/uniqueValues';
+
 describe('Check dataTransfer page', () => {
   'use strict';
 
   const fixturesFolder = Cypress.config('fixturesFolder');
-  const peerInstitution = `E2E Test Institution ${Date.now()}`;
+  const peerInstitution = uniqueName('E2E Test Institution ');
   const toastSuccess = '#otpToastBox .otpSuccessToast';
   const toastError = '#otpToastBox .otpErrorToast';
 
@@ -131,7 +133,7 @@ describe('Check dataTransfer page', () => {
 
     it('should add a comment to a data transfer and show success toast', () => {
       cy.intercept('POST', '/dataTransfer/updateDataTransferComment*').as('updateComment');
-      const comment = `E2E test comment ${Date.now()}`;
+      const comment = uniqueName('E2E test comment ');
 
       cy.contains('#dtaAccordion .card', peerInstitution).as('dtaCard');
       cy.get('@dtaCard').find('.btn-link').click();

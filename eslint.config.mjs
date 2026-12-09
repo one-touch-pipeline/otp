@@ -115,6 +115,14 @@ export default [
       'cypress/no-pause': 'error',
       'local/no-local-date-getters': 'error',
       'local/require-cypress-response-status': 'error',
+      // short random values are neither unique nor distinguishable from existing data
+      'no-restricted-properties': [
+        'error',
+        {
+          property: 'random',
+          message: 'Use uniqueNumber or uniqueName from cypress/support/uniqueValues.js instead.'
+        }
+      ],
       // test titles and selectors are single string literals that cannot be wrapped, everything
       // around them stays within the limit
       'max-len': [

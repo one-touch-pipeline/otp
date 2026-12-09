@@ -20,6 +20,8 @@
  * SOFTWARE.
  */
 
+import { uniqueNumber } from '../../support/uniqueValues';
+
 describe('Check projectConfig page', () => {
   'use strict';
 
@@ -48,7 +50,7 @@ describe('Check projectConfig page', () => {
       cy.intercept('/projectConfig/saveProjectComment*').as('saveProjectComment');
 
       cy.get('#comment-content').clear();
-      cy.get('#comment-content').type(`Hello World, this is a test comment: ${Cypress._.random(0, 1e6)}`);
+      cy.get('#comment-content').type(`Hello World, this is a test comment: ${uniqueNumber(6)}`);
       cy.get('#comment-box-container #button-save').click();
 
       cy.wait('@saveProjectComment').its('response.statusCode').should('eq', 200);
@@ -72,7 +74,7 @@ describe('Check projectConfig page', () => {
 
     it('should update the analysis directory', () => {
       const cellKey = 'Analysis Directory';
-      const analysisDir = `/tmp/dir/${Cypress._.random(0, 1e6)}`;
+      const analysisDir = `/tmp/dir/${uniqueNumber(6)}`;
 
       cy.intercept('/projectConfig/updateAnalysisDir*').as('updateAnalysisDir');
 
@@ -96,7 +98,7 @@ describe('Check projectConfig page', () => {
 
     it('should update the analysis directory even though creation fails', () => {
       const cellKey = 'Analysis Directory';
-      const analysisDir = `/${Cypress._.random(0, 1e6)}`;
+      const analysisDir = `/${uniqueNumber(6)}`;
 
       cy.intercept('/projectConfig/updateAnalysisDir*').as('updateAnalysisDir');
 
@@ -181,7 +183,7 @@ describe('Check projectConfig page', () => {
         .click();
       cy.get('td').contains(cellKey).siblings().last()
         .find('textarea')
-        .type(`Random sample text: ${Cypress._.random(0, 1e6)}`);
+        .type(`Random sample text: ${uniqueNumber(6)}`);
       cy.get('td').contains(cellKey).siblings().last()
         .find('button.save')
         .click();
@@ -197,7 +199,7 @@ describe('Check projectConfig page', () => {
         .click();
       cy.get('td').contains(cellKey).siblings().last()
         .find('input.edit-switch-input')
-        .type(`Random sample text: ${Cypress._.random(0, 1e6)}`);
+        .type(`Random sample text: ${uniqueNumber(6)}`);
       cy.get('td').contains(cellKey).siblings().last()
         .find('button.save')
         .click();
@@ -249,7 +251,7 @@ describe('Check projectConfig page', () => {
         .click();
       cy.get('td').contains(cellKey).siblings().last()
         .find('input[type=text]')
-        .type(`Random sample text: ${Cypress._.random(0, 1e6)}`);
+        .type(`Random sample text: ${uniqueNumber(6)}`);
       cy.get('td').contains(cellKey).siblings().last()
         .find('button.save')
         .click();
@@ -395,7 +397,7 @@ describe('Check projectConfig page', () => {
         .click();
       cy.get('td').contains(cellKey).siblings().last()
         .find('textarea')
-        .type(`Random sample text: ${Cypress._.random(0, 1e6)}`);
+        .type(`Random sample text: ${uniqueNumber(6)}`);
       cy.get('td').contains(cellKey).siblings().last()
         .find('button.save')
         .click();

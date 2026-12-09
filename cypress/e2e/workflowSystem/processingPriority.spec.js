@@ -20,12 +20,14 @@
  * SOFTWARE.
  */
 
+import { uniqueName, uniqueNumber } from '../../support/uniqueValues';
+
 describe('Check processing priority page', () => {
   'use strict';
 
-  const randomDate = new Date().toISOString();
-  const randomNumber = new Date().getMilliseconds();
-  const randomNumberString = randomNumber.toString();
+  const uniqueText = uniqueName('pp-');
+  const uniquePriority = Number(uniqueNumber(3));
+  const uniquePriorityString = uniquePriority.toString();
 
   context('when user is an operator', () => {
     beforeEach(() => {
@@ -54,68 +56,68 @@ describe('Check processing priority page', () => {
       cy.intercept('/ProcessingPriority/save*').as('createProcessingPriority');
 
       cy.get('input#pp-name').clear();
-      cy.get('input#pp-name').type(`prio ${randomDate}`, { force: true });
+      cy.get('input#pp-name').type(`prio ${uniqueText}`, { force: true });
       cy.get('input#pp-priority').clear();
-      cy.get('input#pp-priority').type(randomNumberString, { force: true });
+      cy.get('input#pp-priority').type(uniquePriorityString, { force: true });
       cy.get('input#pp-allowedParallelWorkflowRuns').clear();
       cy.get('input#pp-allowedParallelWorkflowRuns').type('2', { force: true });
       cy.get('input#pp-queue').clear();
-      cy.get('input#pp-queue').type(`queue ${randomDate}`, { force: true });
+      cy.get('input#pp-queue').type(`queue ${uniqueText}`, { force: true });
       cy.get('input#pp-roddyConfigSuffix').clear();
-      cy.get('input#pp-roddyConfigSuffix').type(`suffix ${randomDate}`, { force: true });
+      cy.get('input#pp-roddyConfigSuffix').type(`suffix ${uniqueText}`, { force: true });
       cy.get('input#pp-errorMailPrefix').clear();
-      cy.get('input#pp-errorMailPrefix').type(`mail ${randomDate}`, { force: true });
+      cy.get('input#pp-errorMailPrefix').type(`mail ${uniqueText}`, { force: true });
       cy.get('button#bt-save').click();
       cy.wait('@createProcessingPriority')
         .then((interception) => {
           expect(interception.response.statusCode).to.eq(200);
         });
       cy.get('.otpSuccessToast').should('exist')
-        .and('contain.text', `Processing Priority prio ${randomDate} has been saved.`);
-      cy.get('table tbody tr td:nth-child(1)').contains(`prio ${randomDate}`).siblings()
-        .should('contain.text', randomNumberString)
+        .and('contain.text', `Processing Priority prio ${uniqueText} has been saved.`);
+      cy.get('table tbody tr td:nth-child(1)').contains(`prio ${uniqueText}`).siblings()
+        .should('contain.text', uniquePriorityString)
         .should('contain.text', '2')
-        .should('contain.text', `queue ${randomDate}`)
-        .should('contain.text', `suffix ${randomDate}`)
-        .should('contain.text', `mail ${randomDate}`);
+        .should('contain.text', `queue ${uniqueText}`)
+        .should('contain.text', `suffix ${uniqueText}`)
+        .should('contain.text', `mail ${uniqueText}`);
     });
 
     it('should update a processing priority', () => {
-      cy.get('table tbody tr td:nth-child(1)').contains(`prio ${randomDate}`).siblings().last()
+      cy.get('table tbody tr td:nth-child(1)').contains(`prio ${uniqueText}`).siblings().last()
         .find('button#edit-row')
         .click();
       cy.get('button.btn-primary').contains('Save').should('exist');
       cy.get('button.btn-secondary').contains('Cancel').should('exist');
       // the modal will get focused on at the end of its fade-in, which can swallow typed characters, so the
       // values are cleared and typed again until they are complete
-      cy.checkedTyping(() => cy.get('input#pp-name'), `prio2 ${randomDate}`);
-      cy.checkedTyping(() => cy.get('input#pp-priority'), (randomNumber + 1).toString());
+      cy.checkedTyping(() => cy.get('input#pp-name'), `prio2 ${uniqueText}`);
+      cy.checkedTyping(() => cy.get('input#pp-priority'), (uniquePriority + 1).toString());
       cy.checkedTyping(() => cy.get('input#pp-allowedParallelWorkflowRuns'), '4');
-      cy.checkedTyping(() => cy.get('input#pp-queue'), `queue2 ${randomDate}`);
-      cy.checkedTyping(() => cy.get('input#pp-roddyConfigSuffix'), `suffix2 ${randomDate}`);
-      cy.checkedTyping(() => cy.get('input#pp-errorMailPrefix'), `mail2 ${randomDate}`);
+      cy.checkedTyping(() => cy.get('input#pp-queue'), `queue2 ${uniqueText}`);
+      cy.checkedTyping(() => cy.get('input#pp-roddyConfigSuffix'), `suffix2 ${uniqueText}`);
+      cy.checkedTyping(() => cy.get('input#pp-errorMailPrefix'), `mail2 ${uniqueText}`);
       cy.get('button#bt-save').click();
 
       cy.get('.otpSuccessToast').should('exist')
-        .and('contain.text', `Processing Priority prio2 ${randomDate} has been saved.`);
+        .and('contain.text', `Processing Priority prio2 ${uniqueText} has been saved.`);
       cy.get('table tbody tr td:nth-child(1)')
-        .should('not.contains.text', `prio ${randomDate}`);
+        .should('not.contains.text', `prio ${uniqueText}`);
       cy.get('table tbody tr td:nth-child(1)')
-        .contains(`prio2 ${randomDate}`).siblings()
-        .should('contain.text', (randomNumber + 1).toString())
+        .contains(`prio2 ${uniqueText}`).siblings()
+        .should('contain.text', (uniquePriority + 1).toString())
         .should('contain.text', '4')
-        .should('contain.text', `queue2 ${randomDate}`)
-        .should('contain.text', `suffix2 ${randomDate}`)
-        .should('contain.text', `mail2 ${randomDate}`);
+        .should('contain.text', `queue2 ${uniqueText}`)
+        .should('contain.text', `suffix2 ${uniqueText}`)
+        .should('contain.text', `mail2 ${uniqueText}`);
     });
 
     it('should not be able to create a processing priority with invalid inputs', () => {
       cy.get('button.btn').contains('Create').click();
       // the save button starts disabled, so it is enabled with valid inputs first
       cy.get('input#pp-name').clear();
-      cy.get('input#pp-name').type(`prio3 ${randomDate}`, { force: true });
+      cy.get('input#pp-name').type(`prio3 ${uniqueText}`, { force: true });
       cy.get('input#pp-priority').clear();
-      cy.get('input#pp-priority').type((randomNumber + 1000).toString());
+      cy.get('input#pp-priority').type((uniquePriority + 1000).toString());
       cy.get('input#pp-allowedParallelWorkflowRuns').clear();
       cy.get('input#pp-allowedParallelWorkflowRuns').type('2', { force: true });
       cy.get('input#pp-queue').clear();
@@ -127,19 +129,19 @@ describe('Check processing priority page', () => {
       cy.get('button#bt-save').should('not.be.disabled');
 
       // the name of an existing processing priority is invalid
-      cy.checkedTyping(() => cy.get('input#pp-name'), `prio2 ${randomDate}`);
+      cy.checkedTyping(() => cy.get('input#pp-name'), `prio2 ${uniqueText}`);
       cy.get('button#bt-save').should('be.disabled');
     });
 
     it('should delete a processing priority', () => {
-      cy.get('table tbody tr td:nth-child(1)').contains(`prio2 ${randomDate}`).siblings().last()
+      cy.get('table tbody tr td:nth-child(1)').contains(`prio2 ${uniqueText}`).siblings().last()
         .find('button#delete-row')
         .click();
       cy.get('button#bt-delete').click();
       cy.get('.otpSuccessToast').should('exist')
-        .and('contain.text', `Processing Priority prio2 ${randomDate} has been deleted.`);
+        .and('contain.text', `Processing Priority prio2 ${uniqueText} has been deleted.`);
       cy.get('table tbody tr td:nth-child(1)')
-        .should('not.contains.text', `prio2 ${randomDate}`);
+        .should('not.contains.text', `prio2 ${uniqueText}`);
     });
   });
 

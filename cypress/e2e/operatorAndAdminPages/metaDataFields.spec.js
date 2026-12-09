@@ -20,6 +20,8 @@
  * SOFTWARE.
  */
 
+import { uniqueNumber } from '../../support/uniqueValues';
+
 describe('Check metadata data fields page', () => {
   'use strict';
 
@@ -36,7 +38,7 @@ describe('Check metadata data fields page', () => {
         .as('tableCells');
 
       // Create import alias
-      const importAlias = Cypress._.random(0, 1e6);
+      const importAlias = uniqueNumber(6);
       cy.intercept('/metaDataFields/createLibraryPreparationKitImportAlias/*').as('createImportAlias');
 
       cy.get('@tableCells').eq(2).as('importAliasCell');
@@ -50,7 +52,7 @@ describe('Check metadata data fields page', () => {
       waitForReloadShowing('@tableCells', 1, importAlias);
 
       // Edit adapter file
-      const adapterFilePath = `/${Cypress._.random(0, 1e6)}/${Cypress._.random(0, 1e6)}`;
+      const adapterFilePath = `/${uniqueNumber(6)}/${uniqueNumber(6)}`;
       cy.intercept('/metaDataFields/addAdapterFileToLibraryPreparationKit*').as('addAdaptFile');
 
       cy.get('@tableCells').eq(4).as('adaptFileCell');
@@ -64,7 +66,7 @@ describe('Check metadata data fields page', () => {
       waitForReloadShowing('@tableCells', 3, adapterFilePath);
 
       // Edit adapter Sequence
-      const adapterSequence = Cypress._.random(0, 1e6);
+      const adapterSequence = uniqueNumber(6);
       cy.intercept('/metaDataFields/addAdapterSequenceToLibraryPreparationKit*').as('addAdapterSequence');
 
       cy.get('@tableCells').eq(6).as('adapterSequenceCell');
@@ -104,9 +106,9 @@ describe('Check metadata data fields page', () => {
       openTab('Library Prep. Kit', 'libraryPreparationKits');
 
       // Edit import alias
-      const libPrepKit = Cypress._.random(0, 1e6);
-      const adapterFile = `/${Cypress._.random(0, 1e6)}/${Cypress._.random(0, 1e6)}`;
-      const adapterSequence = Cypress._.random(0, 1e6);
+      const libPrepKit = uniqueNumber(6);
+      const adapterFile = `/${uniqueNumber(6)}/${uniqueNumber(6)}`;
+      const adapterSequence = uniqueNumber(6);
 
       cy.intercept('/metaDataFields/createLibraryPreparationKit*').as('createLibPrepKit');
 
@@ -137,7 +139,7 @@ describe('Check metadata data fields page', () => {
         .as('tableCells');
 
       // Edit import alias
-      const importAlias = Cypress._.random(0, 1e6);
+      const importAlias = uniqueNumber(6);
       cy.intercept('/metaDataFields/createAntibodyTargetImportAlias/*').as('createImportAlias');
       cy.get('@tableCells').eq(2).as('importAliasCell');
       cy.get('@importAliasCell').find('button.add').click();
@@ -173,7 +175,7 @@ describe('Check metadata data fields page', () => {
       cy.visit('/metaDataFields');
       openTab('Antibody Target', 'antibodyTargets');
 
-      const antibodyTargetName = Cypress._.random(0, 1e6);
+      const antibodyTargetName = uniqueNumber(6);
 
       cy.intercept('/metaDataFields/createAntibodyTarget*').as('createAntibodyTarget');
 
@@ -222,8 +224,8 @@ describe('Check metadata data fields page', () => {
       cy.visit('/metaDataFields');
       openTab('Seq. Center', 'seqCenters');
 
-      const seqCenterName = Cypress._.random(0, 1e6);
-      const directoryName = Cypress._.random(0, 1e6);
+      const seqCenterName = uniqueNumber(6);
+      const directoryName = uniqueNumber(6);
 
       cy.intercept('/metaDataFields/createSeqCenter*').as('createSeqCenter');
 
@@ -255,7 +257,7 @@ describe('Check metadata data fields page', () => {
         .as('tableCells');
 
       // create model import alias
-      const modelImportAlias = Cypress._.random(0, 1e6);
+      const modelImportAlias = uniqueNumber(6);
       cy.intercept('/metaDataFields/createSeqPlatformModelLabelImportAlias/*').as('createModelImportAlias');
 
       cy.get('@tableCells').eq(3).as('importModelAliasCell');
@@ -269,7 +271,7 @@ describe('Check metadata data fields page', () => {
       waitForReloadShowing('@tableCells', 2, modelImportAlias);
 
       // create SeqKitImportAlias
-      const seqKitImportAlias = Cypress._.random(0, 1e6);
+      const seqKitImportAlias = uniqueNumber(6);
       cy.intercept('/metaDataFields/createSequencingKitLabelImportAlias/*').as('createModelImportAlias');
 
       cy.get('@tableCells').eq(6).as('importModelAliasCell');
@@ -307,9 +309,9 @@ describe('Check metadata data fields page', () => {
       cy.visit('/metaDataFields');
       openTab('Seq. Platforms', 'seqPlatforms');
 
-      const seqPlatformName = Cypress._.random(0, 1e6);
-      const modelName = Cypress._.random(0, 1e6);
-      const kitName = Cypress._.random(0, 1e6);
+      const seqPlatformName = uniqueNumber(6);
+      const modelName = uniqueNumber(6);
+      const kitName = uniqueNumber(6);
 
       cy.intercept('/metaDataFields/createSeqPlatform*').as('createSeqPlatform');
 
@@ -366,7 +368,7 @@ describe('Check metadata data fields page', () => {
       waitForReloadShowing('@tableCells', 5, 'SINGLE; PAIRED; MATE_PAIR');
 
       // create import alias
-      const importAlias = Cypress._.random(0, 1e6);
+      const importAlias = uniqueNumber(6);
       cy.intercept('/metaDataFields/createSeqTypeImportAlias/*').as('createImportAlias');
 
       cy.get('@tableCells').eq(9).as('importAliasCell');
@@ -407,10 +409,10 @@ describe('Check metadata data fields page', () => {
       cy.visit('/metaDataFields');
       openTab('Seq. Types', 'seqTypes');
 
-      const seqTypeName = Cypress._.random(0, 1e6);
-      const importAlias = Cypress._.random(0, 1e6);
-      const displayName = Cypress._.random(0, 1e6);
-      const dirName = Cypress._.random(0, 1e6);
+      const seqTypeName = uniqueNumber(6);
+      const importAlias = uniqueNumber(6);
+      const displayName = uniqueNumber(6);
+      const dirName = uniqueNumber(6);
 
       cy.intercept('/metaDataFields/createSeqType*').as('createSeqType');
 
@@ -444,7 +446,7 @@ describe('Check metadata data fields page', () => {
     it('should add an identifier to a software tool', () => {
       cy.intercept('POST', '/softwareTool/createSoftwareToolIdentifier*').as('createIdentifier');
       cy.visit('/softwareTool/list');
-      const identifier = `identifier-${Cypress._.random(0, 1e6)}`;
+      const identifier = `identifier-${uniqueNumber(6)}`;
 
       cy.get('.edit-switch-new-free-text-value').first().closest('tr').as('softwareToolRow');
       cy.get('@softwareToolRow').find('.edit-switch-new-free-text-value button.insert').click();

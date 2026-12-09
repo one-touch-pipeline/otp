@@ -830,8 +830,13 @@ task esLint(type: NpmTask) {
     args = ['run', 'lint']
 }
 
-task esLintRuleTests(type: NpmTask) {
+task cypressSupportTests(type: NpmTask) {
     dependsOn npmInstall
+    args = ['run', 'test-cypress-support']
+}
+
+task esLintRuleTests(type: NpmTask) {
+    dependsOn npmInstall, cypressSupportTests
     args = ['run', 'test-eslint-rules']
 }
 

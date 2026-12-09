@@ -20,6 +20,8 @@
  * SOFTWARE.
  */
 
+import { uniqueNumber } from '../../support/uniqueValues';
+
 describe('Check workflow system configuration page', {
   retries: 1
 }, () => {
@@ -32,12 +34,16 @@ describe('Check workflow system configuration page', {
     });
 
     it('should update a workflow configuration', () => {
-      const priority = Math.floor(Math.random() * 1000);
-      const maxRuns = Math.floor(Math.random() * 10);
+      const priority = uniqueNumber(3);
       const supportedSeqType = 'ChIP PAIRED bulk';
       const defaultRefGen = 'GRCm38mm10_PhiX';
 
       cy.intercept('/workflowSystemConfig/updateWorkflow*').as('updateWorkflow');
+
+      // maxRuns has a single digit, so derive a value that differs from the current one, otherwise nothing changes
+      cy.get('td').contains('Cell Ranger').closest('tr').find('td').eq(4).invoke('text')
+        .then((currentMaxRuns) => String((Number(currentMaxRuns.trim()) % 9) + 1))
+        .as('maxRuns', { type: 'static' });
 
       cy.get('td').contains('Cell Ranger').siblings().last()
         .find('button i.bi-pencil')
@@ -47,7 +53,9 @@ describe('Check workflow system configuration page', {
       cy.get('#editWorkflowModal').find('.modal-title').should('contain.text', 'Cell Ranger');
 
       cy.checkedTyping(() => cy.get('#editWorkflowModal #modal-priority'), priority);
-      cy.checkedTyping(() => cy.get('#editWorkflowModal #modal-max-runs'), maxRuns);
+      cy.get('@maxRuns').then((maxRuns) => {
+        cy.checkedTyping(() => cy.get('#editWorkflowModal #modal-max-runs'), maxRuns);
+      });
       cy.get('#editWorkflowModal #modal-seqTypes').select(supportedSeqType, { force: true });
       cy.get('#editWorkflowModal #modal-refGenomes').select(defaultRefGen, { force: true });
 
@@ -55,10 +63,12 @@ describe('Check workflow system configuration page', {
 
       cy.wait('@updateWorkflow').then((interception) => {
         expect(interception.response.statusCode).to.eq(200);
-        // the random numbers are short and could be found in other cells as well, so check the cells of their columns
+        // the numbers are short and could be found in other cells as well, so check the cells of their columns
         cy.get('td').contains('Cell Ranger').closest('tr').find('td').as('workflowCells');
-        cy.get('@workflowCells').eq(2).should('have.text', priority.toString());
-        cy.get('@workflowCells').eq(4).should('have.text', maxRuns.toString());
+        cy.get('@workflowCells').eq(2).should('have.text', priority);
+        cy.get('@maxRuns').then((maxRuns) => {
+          cy.get('@workflowCells').eq(4).should('have.text', maxRuns);
+        });
         cy.get('@workflowCells').eq(6).should('contain', supportedSeqType);
         cy.get('@workflowCells').eq(7).should('contain', defaultRefGen);
       });

@@ -20,6 +20,8 @@
  * SOFTWARE.
  */
 
+import { uniqueNumber } from '../../support/uniqueValues';
+
 describe('Check projectUser page', () => {
   'use strict';
 
@@ -78,7 +80,7 @@ describe('Check projectUser page', () => {
     });
 
     it('should update users mail address', () => {
-      const newMail = `${Cypress._.random(0, 1e6)}@example.org`;
+      const newMail = `${uniqueNumber(6)}@example.org`;
 
       cy.intercept('/projectUser/updateEmail*').as('updateEmail');
 

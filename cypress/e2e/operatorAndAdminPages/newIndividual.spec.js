@@ -20,6 +20,8 @@
  * SOFTWARE.
  */
 
+import { uniqueName } from '../../support/uniqueValues';
+
 describe('Check create individual tests', () => {
   'use strict';
 
@@ -30,7 +32,7 @@ describe('Check create individual tests', () => {
     });
 
     it('should be able to create a new individual without samples successfully', () => {
-      const pid = `test_ind_nosample_${Date.now()}`;
+      const pid = uniqueName('test_ind_nosample_');
 
       // Fill in PID / Identifier
       cy.get('#identifier').type(pid);
@@ -50,7 +52,7 @@ describe('Check create individual tests', () => {
     });
 
     it('should be able to create a new individual with a sample successfully', () => {
-      const pid = `test_ind_sample_${Date.now()}`;
+      const pid = uniqueName('test_ind_sample_');
 
       // Fill in PID / Identifier
       cy.get('#identifier').type(pid);
@@ -66,7 +68,7 @@ describe('Check create individual tests', () => {
 
       // Select sample type and enter sample identifier/name
       cy.selectAvailableOptionFromDropdown('samples[0].sampleType', 1);
-      cy.get('input[name="samples[0].sampleIdentifiers"]').type(`sample_${Date.now()}`);
+      cy.get('input[name="samples[0].sampleIdentifiers"]').type(uniqueName('sample_'));
 
       // Submit the form
       cy.get('input[type="submit"]').click();
@@ -77,7 +79,7 @@ describe('Check create individual tests', () => {
     });
 
     it('should be able to create a new individual and redirect to the overview page', () => {
-      const pid = `test_ind_redirect_${Date.now()}`;
+      const pid = uniqueName('test_ind_redirect_');
 
       // Fill in PID / Identifier
       cy.get('#identifier').type(pid);

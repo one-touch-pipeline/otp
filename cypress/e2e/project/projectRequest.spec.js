@@ -20,12 +20,14 @@
  * SOFTWARE.
  */
 
+import { uniqueName } from '../../support/uniqueValues';
+
 describe('Check projectRequest page', () => {
   'use strict';
 
   // Use a regex-safe timestamp (no colons, dots or special chars) so it passes
   // any pattern set via REGEX_PROJECT_NAME_NEW_PROJECT_REQUEST.
-  const randomProject = new Date().toISOString().replace(/[:.TZ]/g, '-');
+  const randomProject = uniqueName('request-');
 
   /**
    * Selects a project request row from the unresolved table by fixture index.

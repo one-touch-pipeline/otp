@@ -20,6 +20,8 @@
  * SOFTWARE.
  */
 
+import { uniqueNumber } from '../../support/uniqueValues';
+
 describe('Check processingOptions page', () => {
   'use strict';
 
@@ -52,10 +54,10 @@ describe('Check processingOptions page', () => {
       const toasterSuc = '#otpToastBox .otpSuccessToast';
       const toasterErr = '#otpToastBox .otpErrorToast';
 
-      // random postfix to avoid duplication so the test become idempotent. It always has two digits, since the page
+      // unique postfix to avoid duplication so the test become idempotent. It always has two digits, since the page
       // does not save an unchanged value and the dev database already contains single digit values, e.g. `1` and `2`
       // for the cellranger cleanup options, and `0` is no positive number.
-      const postfix = String(10 + Math.floor(Math.random() * 90));
+      const postfix = uniqueNumber(2);
 
       for (const [name, validator] of Object.entries(this.validators)) {
         const wrong = validator.test.wrong;
