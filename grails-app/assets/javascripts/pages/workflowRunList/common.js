@@ -66,7 +66,7 @@ const statusToClassName = function (status) {
   }
 };
 
-// eslint-disable-next-line no-unused-vars
+// eslint-disable-next-line no-unused-vars -- global helper for workflowRunList/index.js and workflowRunDetails/index.js
 const button = function (action, value, title, className, buttonsDisabled, icon) {
   'use strict';
 

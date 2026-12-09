@@ -151,7 +151,7 @@ const renderWorkflowVersionTable = (workflowVersionData, workflowId) => {
  * Open and render the modal to update a workflow version.
  * @param workflowVersion: contains current data about the workflowVersion
  */
-// eslint-disable-next-line no-unused-vars
+// eslint-disable-next-line no-unused-vars -- called from the onclick of the modify button rendered above
 const openAndRenderModificationModal = (workflowVersion) => {
   'use strict';
 

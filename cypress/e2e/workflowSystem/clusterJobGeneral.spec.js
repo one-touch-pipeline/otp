@@ -45,9 +45,11 @@ describe('Check cluster job general page', () => {
 
       // Fixed time to await some data. Typing a date sends the change event only when the input is deselected, and
       // every change loads all data again, so it should wait out each change before sending the next one
-      cy.get('input#dpFrom').type('2022-08-20').blur();
+      cy.get('input#dpFrom').type('2022-08-20');
+      cy.get('input#dpFrom').blur();
       waitForAllData();
-      cy.get('input#dpTo').type('2022-09-10').blur();
+      cy.get('input#dpTo').type('2022-09-10');
+      cy.get('input#dpTo').blur();
       waitForAllData();
 
       //go to page 2 checks

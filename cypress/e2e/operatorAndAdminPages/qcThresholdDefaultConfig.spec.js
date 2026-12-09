@@ -113,7 +113,8 @@ describe('Check workflow selection page', () => {
             cy.get('.save:not(.d-none)').should('have.length', 1);
             cy.get('.cancel:not(.d-none)').should('have.length', 1);
 
-            cy.get('input[name="errorThresholdLower"]').clear().type('0.15');
+            cy.get('input[name="errorThresholdLower"]').clear();
+            cy.get('input[name="errorThresholdLower"]').type('0.15');
 
             cy.get('.save:not(.d-none)').click();
 

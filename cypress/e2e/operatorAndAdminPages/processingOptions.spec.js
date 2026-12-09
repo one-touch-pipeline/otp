@@ -67,7 +67,8 @@ describe('Check processingOptions page', () => {
           cy.log('Testing option: ' + option + ' with validator ' + name + ' with wrong value: ' + wrong + ' and right value: ' + right);
           cy.contains(option).parent().within(() => {
             cy.get('i.bi-pencil').parent().click();
-            cy.get(selector).clear().type(wrong);
+            cy.get(selector).clear();
+            cy.get(selector).type(wrong);
             cy.get('i.bi-save').parent().click();
           });
           cy.get(toasterErr).should('exist').and('contain.text', 'Saving failed')
@@ -80,7 +81,8 @@ describe('Check processingOptions page', () => {
             // an unchanged value is not sent to the server and no toast is shown, so fail here with a clear message
             cy.get(selector).should('not.have.value', rightValue);
             cy.get('i.bi-pencil').parent().click();
-            cy.get(selector).clear().type(right);
+            cy.get(selector).clear();
+            cy.get(selector).type(right);
             cy.get('i.bi-save').parent().click();
           });
           // check if toast popup is shown

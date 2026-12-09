@@ -80,7 +80,8 @@ describe('Check trigger Workflows page', () => {
       cy.fixture('triggerWorkflows.json').then((alignment) => {
         cy.get('a#pid-tab').click();
 
-        cy.get('textarea#pid-selection').clear().type(alignment[1].pid.join(';'));
+        cy.get('textarea#pid-selection').clear();
+        cy.get('textarea#pid-selection').type(alignment[1].pid.join(';'));
         cy.get('select#seqTypePid').select(alignment[1].seqType, { force: true });
         clickSearchButtonAndWait();
 
@@ -124,7 +125,8 @@ describe('Check trigger Workflows page', () => {
       cy.fixture('triggerWorkflows.json').then((alignment) => {
         cy.get('a#seqtrack-id-tab').click();
 
-        cy.get('textarea#seqTrackId-selection').clear().type(alignment[2].seqTrackIds.join('\t'));
+        cy.get('textarea#seqTrackId-selection').clear();
+        cy.get('textarea#seqTrackId-selection').type(alignment[2].seqTrackIds.join('\t'));
         clickSearchButtonAndWait();
 
         cy.get('table#seqTrackTable').find('tbody tr').should('have.length', 2)
@@ -162,7 +164,8 @@ describe('Check trigger Workflows page', () => {
       cy.fixture('triggerWorkflows.json').then((alignment) => {
         cy.get('a#ilse-tab').click();
 
-        cy.get('textarea#ilse-selection').clear().type(alignment[3].ilseNumbers.join('\t'));
+        cy.get('textarea#ilse-selection').clear();
+        cy.get('textarea#ilse-selection').type(alignment[3].ilseNumbers.join('\t'));
         clickSearchButtonAndWait();
 
         cy.get('div#seqTrackTable_wrapper').find('tbody tr').each((row) => {
@@ -198,7 +201,8 @@ describe('Check trigger Workflows page', () => {
         const fix = alignment[4];
         cy.get('a#multi-input-tab').click();
 
-        cy.get('textarea#multi-input-selection').clear().type(
+        cy.get('textarea#multi-input-selection').clear();
+        cy.get('textarea#multi-input-selection').type(
           `${fix.pids[0]};${fix.sampleTypes[0]}, ${fix.seqTypes[0]} \t ${fix.seqReadTypes[0]} ,${fix.singleCells[0]} \n`
         );
         cy.get('textarea#multi-input-selection').type(
@@ -310,7 +314,8 @@ describe('Check trigger Workflows page', () => {
       cy.fixture('triggerWorkflows.json').then((alignment) => {
         cy.get('a#bam-tab').click();
 
-        cy.get('textarea#bam-selection').clear().type(alignment[5].bamIds.join('\t'));
+        cy.get('textarea#bam-selection').clear();
+        cy.get('textarea#bam-selection').type(alignment[5].bamIds.join('\t'));
         clickSearchButtonAndWait();
 
         cy.get('div#seqTrackTable_wrapper').find('tbody tr').each((row) => {
@@ -564,14 +569,14 @@ const addConfig = () => {
   cy.get('h2.accordion-header button.accordion-button:contains("Alignment workflows")').click();
   cy.get('table#alignmentTable > tfoot > tr').within(() => {
     cy.fixture('triggerWorkflows.json').then((alignment) => {
-      cy.get('td:first-child > select').select(alignment[6].workflow, { force: true })
-        .should('have.value', '18');
-      cy.get('td:nth-child(2) > select').select(alignment[6].seqType, { force: true })
-        .should('have.value', '71');
-      cy.get('td:nth-child(3) > select').select(alignment[6].version, { force: true })
-        .should('have.value', '695');
-      cy.get('td:nth-child(4) > select').select(alignment[6].referenceGenome, { force: true })
-        .should('have.value', '914');
+      cy.get('td:first-child > select').select(alignment[6].workflow, { force: true });
+      cy.get('td:first-child > select').should('have.value', '18');
+      cy.get('td:nth-child(2) > select').select(alignment[6].seqType, { force: true });
+      cy.get('td:nth-child(2) > select').should('have.value', '71');
+      cy.get('td:nth-child(3) > select').select(alignment[6].version, { force: true });
+      cy.get('td:nth-child(3) > select').should('have.value', '695');
+      cy.get('td:nth-child(4) > select').select(alignment[6].referenceGenome, { force: true });
+      cy.get('td:nth-child(4) > select').should('have.value', '914');
       cy.get('td:nth-child(5) > select').select(alignment[6].species, { force: true });
     });
     cy.get('td:nth-child(6) > button').click();

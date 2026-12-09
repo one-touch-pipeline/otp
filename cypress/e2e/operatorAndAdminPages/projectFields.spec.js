@@ -37,9 +37,12 @@ describe('Check projectFields page', () => {
       it('should create additional project field, when required values are set', () => {
         cy.intercept('/projectFields/createText*').as('createProjectField');
         cy.get('@projectFields').then((fields) => {
-          cy.get('#name').clear().type(fields[0].name);
-          cy.get('#descriptionConfig').clear().type(fields[0].descriptionConfig);
-          cy.get('#descriptionRequest').clear().type(fields[0].descriptionRequest);
+          cy.get('#name').clear();
+          cy.get('#name').type(fields[0].name);
+          cy.get('#descriptionConfig').clear();
+          cy.get('#descriptionConfig').type(fields[0].descriptionConfig);
+          cy.get('#descriptionRequest').clear();
+          cy.get('#descriptionRequest').type(fields[0].descriptionRequest);
           cy.get('input#create').click();
 
           cy.wait('@createProjectField').then((interception) => {
@@ -86,8 +89,8 @@ describe('Check projectFields page', () => {
       it('should update the creation request page tooltip', () => {
         cy.get('td.descriptionRequest').first().find('button.js-edit').click();
         cy.get('@projectFields').then((fields) => {
-          cy.get('td.descriptionRequest').first().find('textarea').focus()
-            .type(fields[1].descriptionRequest);
+          cy.get('td.descriptionRequest').first().find('textarea').as('descriptionRequestInput').focus();
+          cy.get('@descriptionRequestInput').type(fields[1].descriptionRequest);
         });
         cy.get('td.descriptionRequest').first().find('button.save').click();
 
@@ -144,8 +147,8 @@ describe('Check projectFields page', () => {
         cy.get('td.sortingNumber').first().scrollIntoView();
         cy.get('td.sortingNumber').first().find('button.edit').click();
         cy.get('@projectFields').then((fields) => {
-          cy.get('td.sortingNumber').first().find('input[type=number]').focus()
-            .type(fields[1].sortingNumber);
+          cy.get('td.sortingNumber').first().find('input[type=number]').as('sortingNumberInput').focus();
+          cy.get('@sortingNumberInput').type(fields[1].sortingNumber);
         });
         cy.get('td.sortingNumber').first().find('button.save').click();
 
@@ -193,9 +196,9 @@ describe('Check projectFields page', () => {
 
         cy.get('td.allowedValues').first().find('button.js-edit').click();
         cy.get('@projectFields').then((fields) => {
-          cy.get('td.allowedValues').first().find('.field input[type=text]').focus()
-            .clear()
-            .type(fields[1].defaultValue);
+          cy.get('td.allowedValues').first().find('.field input[type=text]').as('defaultValueInput').focus();
+          cy.get('@defaultValueInput').clear();
+          cy.get('@defaultValueInput').type(fields[1].defaultValue);
         });
         cy.get('td.allowedValues').first().find('button.save').click();
 

@@ -20,7 +20,7 @@
  * SOFTWARE.
  */
 
-// eslint-disable-next-line no-unused-vars
+// eslint-disable-next-line no-unused-vars -- called from the GSP templates in views/dataTransfer
 function confirmDataTransferDeletion(event) {
   'use strict';
 
@@ -34,7 +34,7 @@ function confirmDataTransferDeletion(event) {
   }
 }
 
-// eslint-disable-next-line no-unused-vars
+// eslint-disable-next-line no-unused-vars -- called from the GSP templates in views/dataTransfer
 function confirmDeleteDataTransfer(event, form) {
   'use strict';
 
@@ -48,7 +48,7 @@ function confirmDeleteDataTransfer(event, form) {
   }
 }
 
-// eslint-disable-next-line no-unused-vars
+// eslint-disable-next-line no-unused-vars -- called from the GSP templates in views/dataTransfer
 function confirmCompleteTransfer(event) {
   'use strict';
 
@@ -63,7 +63,7 @@ function confirmCompleteTransfer(event) {
  *
  * @param fileInputFieldId
  */
-// eslint-disable-next-line no-unused-vars
+// eslint-disable-next-line no-unused-vars -- called from the GSP templates in views/dataTransfer
 function updateFileNameOfFileInput(fileInputFieldId) {
   'use strict';
 
@@ -97,7 +97,7 @@ function updateFileNameOfFileInputToDefaultPlaceholder(id) {
  * @param id to find the correct position of the file list to add the new file names
  * @param action for the ajax query target
  */
-// eslint-disable-next-line no-unused-vars
+// eslint-disable-next-line no-unused-vars -- called from the GSP templates in views/dataTransfer
 function onUploadFiles(submitBtn, id, action) {
   'use strict';
 

@@ -280,7 +280,8 @@ describe('Check reference genome overview page', () => {
           .parent().parent()
           .within(() => {
             cy.get('p.edit-switch-label>button').click();
-            cy.get('input.edit-switch-input').clear().type(NAME_NEW);
+            cy.get('input.edit-switch-input').clear();
+            cy.get('input.edit-switch-input').type(NAME_NEW);
             cy.get('button.save').click();
           });
       });
@@ -297,7 +298,8 @@ describe('Check reference genome overview page', () => {
           .parent().parent()
           .within(() => {
             cy.get('p.edit-switch-label>button').click();
-            cy.get('input.edit-switch-input').clear().type(NAME_ORI);
+            cy.get('input.edit-switch-input').clear();
+            cy.get('input.edit-switch-input').type(NAME_ORI);
             cy.get('button.save').click();
           });
       });
@@ -313,7 +315,8 @@ describe('Check reference genome overview page', () => {
       // Test cancel operation
       cy.get('div#referenceGenome-datatable_wrapper').within(() => {
         cy.get('p.edit-switch-label>button').first().click();
-        cy.get('input.edit-switch-input').first().clear().type(NAME_TMP);
+        cy.get('input.edit-switch-input').first().as('nameInput').clear();
+        cy.get('@nameInput').type(NAME_TMP);
         cy.get('button.cancel').first().click();
         cy.contains(NAME_TMP).should('not.exist');
       });
@@ -408,7 +411,8 @@ describe('Check reference genome overview page', () => {
         .within(() => {
           // Edit using empty value should trigger error
           cy.get('p.edit-switch-label>button').first().click();
-          cy.get('input.edit-switch-input').first().clear().type('-100'); // negative number
+          cy.get('input.edit-switch-input').first().as('lengthInput').clear();
+          cy.get('@lengthInput').type('-100'); // negative number
           cy.get('button.save').first().click();
         });
 

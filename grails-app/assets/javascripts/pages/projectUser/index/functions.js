@@ -20,19 +20,6 @@
  * SOFTWARE.
  */
 
-// eslint-disable-next-line no-unused-vars
-function disableNotification() {
-  'use strict';
-
-  const otpcheckbox = $('input[type = checkbox][name=accessToOtp]');
-  const notificationcheckbox = $('input[type=checkbox][name=receivesNotifications]');
-
-  if (!otpcheckbox.is(':checked')) {
-    notificationcheckbox.prop('checked', false);
-    notificationcheckbox.value = false;
-  }
-}
-
 function onToggleAccessToFiles(context) {
   'use strict';
 
@@ -88,7 +75,7 @@ function postFileAccessChange(context) {
   });
 }
 
-// eslint-disable-next-line no-unused-vars
+// eslint-disable-next-line no-unused-vars -- called from projectUser/index.gsp
 function onFileAccessEditClick(context) {
   'use strict';
 

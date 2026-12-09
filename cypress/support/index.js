@@ -20,7 +20,7 @@
  * SOFTWARE.
  */
 
-/* global require */
+/* global require -- the support file is bundled by Cypress, which provides require */
 
 require('./commands');
 

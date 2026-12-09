@@ -20,7 +20,7 @@
  * SOFTWARE.
  */
 
-/* global require */
+/* global require -- the support file is bundled by Cypress, which provides require */
 
 const path = require('path');
 
@@ -301,6 +301,7 @@ Cypress.Commands.add(
         if (remainingTries <= 0) {
           throw new Error(`no file matching '${pattern}' was downloaded to ${downloadsFolder}`);
         }
+        // eslint-disable-next-line cypress/no-unnecessary-waiting -- pause between the retries of `cy.exec`
         cy.wait(500, { log: false });
         return findDownloadedFile(remainingTries - 1);
       });
@@ -535,13 +536,9 @@ Cypress.Commands.add('logDebug', (message, ...args) => {
 Cypress.Commands.add('toggleButton', (buttonText, expectedSelector, assertionCallback) => {
   'use strict';
 
-  return cy.contains('button', buttonText)
-    .should('exist')
-    .click()
-    .then(() => {
-      cy.get(expectedSelector)
-        .should('exist').should(assertionCallback);
-    });
+  cy.contains('button', buttonText).should('exist').click();
+  return cy.get(expectedSelector)
+    .should('exist').should(assertionCallback);
 });
 
 /**

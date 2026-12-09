@@ -53,7 +53,7 @@ module.exports = defineConfig({
 
       on('task', {
         log(message) {
-          // eslint-disable-next-line no-console
+          // eslint-disable-next-line no-console -- the log task forwards test messages to the terminal
           console.log(message);
           return null;
         }

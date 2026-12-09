@@ -34,9 +34,11 @@ describe('Check cluster job detail page', () => {
       cy.wait('@dataTableSource').its('response.statusCode').should('eq', 200);
       // typing a date sends the change event only when the input is deselected, and every change reloads the table to
       // the same time range as on the cluster job general page, which contains finished jobs
-      cy.get('input#dpFrom').type('2022-08-20').blur();
+      cy.get('input#dpFrom').type('2022-08-20');
+      cy.get('input#dpFrom').blur();
       cy.wait('@dataTableSource').its('response.statusCode').should('eq', 200);
-      cy.get('input#dpTo').type('2022-09-10').blur();
+      cy.get('input#dpTo').type('2022-09-10');
+      cy.get('input#dpTo').blur();
       cy.wait('@dataTableSource').its('response.statusCode').should('eq', 200);
       cy.get('div#clusterJobGeneralTable_processing').should('not.be.visible');
 

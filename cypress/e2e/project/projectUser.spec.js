@@ -85,7 +85,8 @@ describe('Check projectUser page', () => {
       getProjectMemberRow('dori').as('userRow');
 
       cy.get('@userRow').find('.edit-switch-text button.edit').click();
-      cy.get('@userRow').find('input[name=value][type=text]').clear().type(newMail);
+      cy.get('@userRow').find('input[name=value][type=text]').as('mailInput').clear();
+      cy.get('@mailInput').type(newMail);
       cy.get('@userRow').find('button.save').click();
 
       cy.wait('@updateEmail').then((interception) => {
@@ -100,7 +101,8 @@ describe('Check projectUser page', () => {
       getProjectMemberRow('dori').as('userRow');
 
       cy.get('@userRow').find('.edit-switch-text button.edit').click();
-      cy.get('@userRow').find('input[name=value][type=text]').clear().type('not-an-email');
+      cy.get('@userRow').find('input[name=value][type=text]').as('mailInput').clear();
+      cy.get('@mailInput').type('not-an-email');
       cy.get('@userRow').find('button.save').click();
 
       cy.wait('@updateEmail').its('response.statusCode').should('eq', 406);

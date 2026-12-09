@@ -21,6 +21,8 @@
  */
 
 import js from "@eslint/js";
+import eslintComments from "@eslint-community/eslint-plugin-eslint-comments/configs";
+import pluginCypress from "eslint-plugin-cypress";
 import globals from "globals";
 
 import requireCodeInComments from "./eslint-rules/require-code-in-comments.mjs";
@@ -28,6 +30,14 @@ import requireCypressResponseStatus from "./eslint-rules/require-cypress-respons
 
 export default [
   js.configs.recommended,
+  eslintComments.recommended,
+  {
+    rules: {
+      // every eslint directive comment has to state why it is needed: `// eslint-disable-next-line rule -- reason`,
+      // an `eslint-enable` only closes a described `eslint-disable` and needs no own reason
+      '@eslint-community/eslint-comments/require-description': ['error', { ignore: ['eslint-enable'] }]
+    }
+  },
   {
     files: ["**/*.{js,mjs,cjs}"],
     plugins: {
@@ -88,22 +98,19 @@ export default [
       }
     }
   },
-  // For Cypress tests: adding Cypress globals for IntelliJ's error highlighting
+  // For Cypress tests: the recommended config of eslint-plugin-cypress adds the browser, mocha and Cypress globals
+  // (`cy`, `Cypress`, `expect`, ...) and rules against flaky patterns
+  {
+    ...pluginCypress.configs.recommended,
+    files: ["cypress/e2e/**/*.js", "cypress/support/**/*.js"]
+  },
   {
     files: ["cypress/e2e/**/*.js", "cypress/support/**/*.js"],
-    languageOptions: {
-      globals: {
-        // keep browser globals in tests
-        ...globals.browser,
-        // Mocha globals: describe, it, beforeEach, context, etc.
-        ...globals.mocha,
-        // Cypress-specific globals
-        cy: "readonly",
-        Cypress: "readonly",
-        expect: "readonly"
-      }
-    },
     rules: {
+      // `cypress/no-force` stays off, `{ force: true }` is needed for the select2 elements
+      'cypress/no-chained-get': 'error',
+      'cypress/no-debug': 'error',
+      'cypress/no-pause': 'error',
       'local/require-cypress-response-status': 'error',
       // test titles and selectors are single string literals that cannot be wrapped, everything
       // around them stays within the limit

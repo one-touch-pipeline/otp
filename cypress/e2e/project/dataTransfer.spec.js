@@ -38,7 +38,8 @@ describe('Check dataTransfer page', () => {
       cy.intercept('POST', '/dataTransfer/addDataTransferAgreement*').as('addDta');
 
       cy.get('#dtaFileInput').selectFile(`${fixturesFolder}/file-uploads/hello-world.txt`, { force: true });
-      cy.get('#partnerInstitutionInput').clear().type(peerInstitution);
+      cy.get('#partnerInstitutionInput').clear();
+      cy.get('#partnerInstitutionInput').type(peerInstitution);
       cy.get('form[action*="addDataTransferAgreement"] button[type=submit]').click();
 
       cy.wait('@addDta').its('response.statusCode').should('eq', 302);
@@ -137,7 +138,8 @@ describe('Check dataTransfer page', () => {
       cy.get('@dtaCard').find('.transfer-listing > li').first().as('transfer');
 
       cy.get('@transfer').find('.edit-switch-text-area .edit-switch-label button.js-edit').click();
-      cy.get('@transfer').find('.edit-switch-text-area .edit-switch-editor textarea').clear().type(comment);
+      cy.get('@transfer').find('.edit-switch-text-area .edit-switch-editor textarea').as('commentInput').clear();
+      cy.get('@commentInput').type(comment);
       cy.get('@transfer').find('.edit-switch-text-area .edit-switch-editor button.save').click();
 
       cy.wait('@updateComment').its('response.statusCode').should('eq', 200);

@@ -34,12 +34,18 @@ describe('Check projectCreation page', () => {
 
       cy.intercept('/projectCreation/save*').as('saveProject');
 
-      cy.get('#name').clear().type(`project-${randomString}`);
-      cy.get('#individualPrefix').clear().type(`abc-${randomString}`);
-      cy.get('#dirName').clear().type(`abc-${randomString}`);
-      cy.get('#dirAnalysis').clear().type('/tmp/abc');
-      cy.get('#unixGroup').clear().type('otp');
-      cy.get('#description').clear().type(`Sample description: ${randomString}`);
+      cy.get('#name').clear();
+      cy.get('#name').type(`project-${randomString}`);
+      cy.get('#individualPrefix').clear();
+      cy.get('#individualPrefix').type(`abc-${randomString}`);
+      cy.get('#dirName').clear();
+      cy.get('#dirName').type(`abc-${randomString}`);
+      cy.get('#dirAnalysis').clear();
+      cy.get('#dirAnalysis').type('/tmp/abc');
+      cy.get('#unixGroup').clear();
+      cy.get('#unixGroup').type('otp');
+      cy.get('#description').clear();
+      cy.get('#description').type(`Sample description: ${randomString}`);
       cy.get('#sendProjectCreationNotification').uncheck();
       cy.get('input#save').click();
       // the first submit comes back to the form, which asks about the users of the base objects

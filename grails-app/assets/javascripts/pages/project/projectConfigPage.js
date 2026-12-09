@@ -20,7 +20,7 @@
  * SOFTWARE.
  */
 
-// eslint-disable-next-line no-unused-vars
+// eslint-disable-next-line no-unused-vars -- called from projectConfig/index.gsp
 function onEditUnixGroup() {
   'use strict';
 
@@ -29,7 +29,7 @@ function onEditUnixGroup() {
   $('#unixGroupInput').prop('disabled', false);
 }
 
-// eslint-disable-next-line no-unused-vars
+// eslint-disable-next-line no-unused-vars -- called from projectConfig/index.gsp
 function onSaveUnixGroup() {
   'use strict';
 
@@ -85,7 +85,7 @@ function updateUnixGroup(oldUnixGroup, force = false) {
   });
 }
 
-// eslint-disable-next-line no-unused-vars
+// eslint-disable-next-line no-unused-vars -- called from projectConfig/index.gsp
 function onEditAnalysisDir() {
   'use strict';
 
@@ -94,7 +94,7 @@ function onEditAnalysisDir() {
   $('#analysisDirInput').prop('disabled', false);
 }
 
-// eslint-disable-next-line no-unused-vars
+// eslint-disable-next-line no-unused-vars -- called from projectConfig/index.gsp
 function onSaveAnalysisDir() {
   'use strict';
 

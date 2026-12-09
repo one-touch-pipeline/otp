@@ -474,6 +474,7 @@ describe('Check metadata data fields page', () => {
       // the page has no toast box, so the editor shows the error in the info box
       cy.get('#infoBox .errors').should('be.visible').and('contain.text', 'An error occurred while processing the data');
       // a successful save reloads the page as soon as the answer arrived, the wait gives a reload the time to show up
+      // eslint-disable-next-line cypress/no-unnecessary-waiting -- no event signals the absent reload
       cy.wait(1000);
       cy.window().its('notReloaded').should('eq', true);
       cy.get('#infoBox .errors').should('be.visible');

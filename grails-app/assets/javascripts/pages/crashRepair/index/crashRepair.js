@@ -266,7 +266,7 @@ function setWorkflowRunAsFinalFailed(stepId) {
   });
 }
 
-/* eslint-disable no-unused-vars */
+/* eslint-disable no-unused-vars -- the following functions are called from onclick handlers in crashRepair/index.gsp */
 function startWorkflowSystem() {
   'use strict';
 
@@ -332,6 +332,7 @@ function markSelectedRunsAsFinalFailed() {
     });
   });
 }
+/* eslint-enable no-unused-vars */
 
 function getSelectedSteps(callback) {
   'use strict';

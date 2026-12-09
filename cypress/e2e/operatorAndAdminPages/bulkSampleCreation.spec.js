@@ -76,7 +76,8 @@ describe('Check bulk sample creation page', () => {
     it('cannot create samples without delimiter or with unknown project', () => {
       cy.intercept('/bulkSampleCreation/submit*').as('bulkSampleCreation');
 
-      cy.get('#sampleText').clear().type('PROJECT,PID,SAMPLE_TYPE,SAMPLE_IDENTIFIER\nUnknownProject,pid1,tumor1,identifier1');
+      cy.get('#sampleText').clear();
+      cy.get('#sampleText').type('PROJECT,PID,SAMPLE_TYPE,SAMPLE_IDENTIFIER\nUnknownProject,pid1,tumor1,identifier1');
 
       cy.get('.btn').contains('Submit').click();
       // the delimiter has to be fixed on the reloaded page, which shows the error of the first try
@@ -97,7 +98,8 @@ describe('Check bulk sample creation page', () => {
     it('can create samples without project but needs to create missing sample types', () => {
       cy.intercept('/bulkSampleCreation/submit*').as('bulkSampleCreation');
 
-      cy.get('#sampleText').clear().type('PID,SAMPLE_TYPE,SAMPLE_IDENTIFIER\npid1,tumor1,identifier1');
+      cy.get('#sampleText').clear();
+      cy.get('#sampleText').type('PID,SAMPLE_TYPE,SAMPLE_IDENTIFIER\npid1,tumor1,identifier1');
       cy.get('select#delimiter').select(',', { force: true });
       cy.get('.btn').contains('Submit').click();
 
@@ -107,7 +109,8 @@ describe('Check bulk sample creation page', () => {
 
 
     it('cannot create samples with the same sample name in different projects', () => {
-      cy.get('#sampleText').clear()
+      cy.get('#sampleText').clear();
+      cy.get('#sampleText')
         .type('PROJECT,PID,SAMPLE_TYPE,SAMPLE_IDENTIFIER\n"Project E2E",TP01-00001,CELL01,TP01-00001\n,TP01-00001,CELL01,TP01-00001');
       cy.get('select#delimiter').select(',', { force: true });
       cy.get('.btn').contains('Submit').click();
@@ -136,7 +139,8 @@ function checkDifferentDelimiters(delimiter, delimiterValue) {
   cy.intercept('/bulkSampleCreation/submit*').as('bulkSampleCreation');
 
   cy.fixture('bulkSampleCreation.txt').then((exampleSamples) => {
-    cy.get('#sampleText').clear().type(exampleSamples.replaceAll(',', delimiterValue));
+    cy.get('#sampleText').clear();
+    cy.get('#sampleText').type(exampleSamples.replaceAll(',', delimiterValue));
   });
   cy.get('select#delimiter').select(delimiter, { force: true });
   cy.get('.btn').contains('Submit').click();

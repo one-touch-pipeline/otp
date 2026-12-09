@@ -82,7 +82,8 @@ describe('Check projectRequest page', () => {
   // Opens the PI tab and fills the first PI row with the given username (defaults to the standard user).
   const setPrimaryPi = () => {
     cy.get('a#pi-tab').click();
-    cy.get('.pi-user-form input.username-input').first().clear().type(Cypress.expose('user_username'));
+    cy.get('.pi-user-form input.username-input').first().as('firstPiUsernameInput').clear();
+    cy.get('@firstPiUsernameInput').type(Cypress.expose('user_username'));
     cy.get('.pi-user-form select.pi-role-select').first().select('PI', { force: true });
   };
 
@@ -133,15 +134,18 @@ describe('Check projectRequest page', () => {
 
             const operatorUsername = Cypress.expose('operator_username');
             cy.get('a#user-tab').click();
-            cy.get('.user-form input.username-input').first().clear().type(operatorUsername);
+            cy.get('.user-form input.username-input').first().as('firstUsernameInput').clear();
+            cy.get('@firstUsernameInput').type(operatorUsername);
             cy.get('.user-form select.project-role-select').first().select('BIOINFORMATICIAN', { force: true });
             cy.get('#clone-add-1').click();
-            cy.get('.user-form input.username-input').eq(1).clear().type(Cypress.expose('user_username'));
+            cy.get('.user-form input.username-input').eq(1).as('secondUsernameInput').clear();
+            cy.get('@secondUsernameInput').type(Cypress.expose('user_username'));
             cy.get('.user-form select.project-role-select').eq(1).select('COORDINATOR', { force: true });
 
             setPrimaryPi();
             cy.get('#clone-add-2').click();
-            cy.get('.pi-user-form input.username-input').eq(1).clear().type(operatorUsername);
+            cy.get('.pi-user-form input.username-input').eq(1).as('secondPiUsernameInput').clear();
+            cy.get('@secondPiUsernameInput').type(operatorUsername);
             cy.get('.pi-user-form select.pi-role-select').eq(1).select('PI', { force: true });
 
             cy.get('input[name=_action_saveIndex]').click();
@@ -166,15 +170,18 @@ describe('Check projectRequest page', () => {
 
             const operatorUsername = Cypress.expose('operator_username');
             cy.get('a#user-tab').click();
-            cy.get('.user-form input.username-input').first().clear().type(operatorUsername);
+            cy.get('.user-form input.username-input').first().as('firstUsernameInput').clear();
+            cy.get('@firstUsernameInput').type(operatorUsername);
             cy.get('.user-form select.project-role-select').first().select('BIOINFORMATICIAN', { force: true });
             cy.get('#clone-add-1').click();
-            cy.get('.user-form input.username-input').eq(1).clear().type('dori');
+            cy.get('.user-form input.username-input').eq(1).as('secondUsernameInput').clear();
+            cy.get('@secondUsernameInput').type('dori');
             cy.get('.user-form select.project-role-select').eq(1).select('COORDINATOR', { force: true });
 
             setPrimaryPi();
             cy.get('#clone-add-2').click();
-            cy.get('.pi-user-form input.username-input').eq(1).clear().type('goofy');
+            cy.get('.pi-user-form input.username-input').eq(1).as('secondPiUsernameInput').clear();
+            cy.get('@secondPiUsernameInput').type('goofy');
             cy.get('.pi-user-form select.pi-role-select').eq(1).select('PI', { force: true });
 
             cy.get('input[name=_action_saveIndex]').click();
@@ -339,15 +346,18 @@ describe('Check projectRequest page', () => {
 
             setPrimaryPi();
             cy.get('#clone-add-2').click();
-            cy.get('.pi-user-form input.username-input').eq(1).clear().type('goofy');
+            cy.get('.pi-user-form input.username-input').eq(1).as('secondPiUsernameInput').clear();
+            cy.get('@secondPiUsernameInput').type('goofy');
             cy.get('.pi-user-form select.pi-role-select').eq(1).select('PI', { force: true });
 
             const operatorUsername = Cypress.expose('operator_username');
             cy.get('a#user-tab').click();
             cy.get('.user-form select.project-role-select').first().select('COORDINATOR', { force: true });
-            cy.get('.user-form input.username-input').first().clear().type(operatorUsername);
+            cy.get('.user-form input.username-input').first().as('firstUsernameInput').clear();
+            cy.get('@firstUsernameInput').type(operatorUsername);
             cy.get('#clone-add-1').click();
-            cy.get('.user-form input.username-input').eq(1).clear().type('dori');
+            cy.get('.user-form input.username-input').eq(1).as('secondUsernameInput').clear();
+            cy.get('@secondUsernameInput').type('dori');
             cy.get('.user-form select.project-role-select').eq(1).select('BIOINFORMATICIAN', { force: true });
 
             cy.get('input#submitIndex-request-btn').click();
@@ -476,6 +486,7 @@ describe('Check projectRequest page', () => {
         // the first request is aborted by the second one, so it never gets an answer that
         // `cy.wait('@getPIs')` could wait for; wait longer than its delay instead, so that a stale
         // first answer would not have added the PIs a second time already
+        // eslint-disable-next-line cypress/no-unnecessary-waiting -- the aborted first request never answers, see above
         cy.wait(3000);
         cy.get('.pi-user-form select.pi-selector').first()
           .find('option:contains("margarett (Margarett Mclaughin)")')
@@ -511,7 +522,8 @@ describe('Check projectRequest page', () => {
 
         const operatorUsername = Cypress.expose('operator_username');
         cy.get('a#user-tab').click();
-        cy.get('.user-form input.username-input').first().clear().type(operatorUsername);
+        cy.get('.user-form input.username-input').first().as('firstUsernameInput').clear();
+        cy.get('@firstUsernameInput').type(operatorUsername);
         cy.get('.user-form select.project-role-select').first().select('SUBMITTER', { force: true });
 
         cy.get('input[value="Save as Draft"]').click();

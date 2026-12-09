@@ -119,7 +119,8 @@ describe('Check QC Threshold Project Configuration page', () => {
             cy.get('.cancel:not(.d-none)').should('have.length', 1);
 
             // Modify the lower error threshold value
-            cy.get('input[name="errorThresholdLower"]').clear().type('0.2');
+            cy.get('input[name="errorThresholdLower"]').clear();
+            cy.get('input[name="errorThresholdLower"]').type('0.2');
 
             cy.get('.save:not(.d-none)').click();
 

@@ -112,8 +112,8 @@ describe('Check workflow job error definition page', () => {
       cy.fixture('workflowJobErrorDefinition.json').then((errorDefinition) => {
         cy.get('div.errorDefinitions tbody tr').eq(1).find('td').then((errorColumns) => {
           cy.wrap(errorColumns).eq(0).find('button.edit').click();
-          cy.wrap(errorColumns).eq(0).find('input.edit-switch-input').clear()
-            .type(errorDefinition[1].name);
+          cy.wrap(errorColumns).eq(0).find('input.edit-switch-input').clear();
+          cy.wrap(errorColumns).eq(0).find('input.edit-switch-input').type(errorDefinition[1].name);
           cy.wrap(errorColumns).eq(0).find('button.save').click();
           cy.wait('@updateErrorDefinition').then((interception) => {
             expect(interception.response.statusCode).to.eq(200);

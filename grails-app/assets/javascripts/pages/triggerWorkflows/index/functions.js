@@ -592,8 +592,7 @@ $(() => {
             }
 
             // message
-            // eslint-disable-next-line no-extra-boolean-cast
-            if (!!outputdata.data.message) {
+            if (outputdata.data.message) {
               $.otp.toaster.showErrorToast(
                 $.otp.triggerWorkflows.TOAST_TITLE.SEARCH_INFO,
                 outputdata.data.message

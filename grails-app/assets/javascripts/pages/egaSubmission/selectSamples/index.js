@@ -31,7 +31,7 @@ $(document).ready(() => {
   });
 });
 
-// eslint-disable-next-line no-unused-vars
+// eslint-disable-next-line no-unused-vars -- called from egaSubmission/selectSamples.gsp
 function downloadCsvOfSelectedSamples() {
   'use strict';
 
@@ -83,7 +83,7 @@ function downloadCsvOfSelectedSamples() {
   }
 }
 
-// eslint-disable-next-line no-unused-vars
+// eslint-disable-next-line no-unused-vars -- called from egaSubmission/selectSamples.gsp
 function uploadCsvOfSelectedSamples() {
   'use strict';
 

@@ -35,7 +35,8 @@ describe('Check metadata import page', () => {
 
       cy.get('select#delimiter').select(',', { force: true });
       cy.fixture('bulkSampleCreation.txt').then((text) => {
-        cy.get('textarea#sampleText').clear().type(text);
+        cy.get('textarea#sampleText').clear();
+        cy.get('textarea#sampleText').type(text);
       });
       cy.get('.btn').contains('Submit').click();
 
@@ -61,7 +62,8 @@ describe('Check metadata import page', () => {
 
         cy.get('@ticketRows').filter(':contains("Number")').as('numberRow');
         cy.get('@numberRow').find('button.js-edit').click();
-        cy.get('@numberRow').find('input[name="value"]').clear().type(ticket.number);
+        cy.get('@numberRow').find('input[name="value"]').as('numberInput').clear();
+        cy.get('@numberInput').type(ticket.number);
         cy.get('@numberRow').find('button.save').click();
         cy.wait('@assignTicketNumber', { timeout: 120000 }).its('response.statusCode').should('eq', 200);
         cy.get(successMessageQuery).should('exist').and('contain.text', 'Success');
@@ -109,7 +111,8 @@ describe('Check metadata import page', () => {
 
         cy.get('@ticketRows').filter(':contains("Number")').as('numberRow');
         cy.get('@numberRow').find('button.js-edit').click();
-        cy.get('@numberRow').find('input[name="value"]').clear().type(ticket.number);
+        cy.get('@numberRow').find('input[name="value"]').as('numberInput').clear();
+        cy.get('@numberInput').type(ticket.number);
         cy.get('@numberRow').find('button.save').click();
         cy.wait('@assignTicketNumber').its('response.statusCode').should('eq', 400);
         cy.get(errorMessageQuery).should('exist').and('contain.text', 'An error occurred while processing the data');
@@ -177,11 +180,15 @@ describe('Check metadata import page', () => {
       const path2 = '/home/otp/filesystem/otp_example_data/example_import_project01_2.csv';
       const seqCenterComment = 'Test comment';
 
-      cy.get('#ticketNumber').clear().type(ticketNumber);
-      cy.get('#seqCenterComment').clear().type(seqCenterComment);
-      cy.get('[name=paths]').eq(0).clear().type(path1);
+      cy.get('#ticketNumber').clear();
+      cy.get('#ticketNumber').type(ticketNumber);
+      cy.get('#seqCenterComment').clear();
+      cy.get('#seqCenterComment').type(seqCenterComment);
+      cy.get('[name=paths]').eq(0).as('firstPath').clear();
+      cy.get('@firstPath').type(path1);
       cy.get('#path-container button.add-field').click();
-      cy.get('[name=paths]').eq(1).clear().type(path2);
+      cy.get('[name=paths]').eq(1).as('secondPath').clear();
+      cy.get('@secondPath').type(path2);
       cy.get('input[type=radio][name=directoryStructure]').check('ABSOLUTE_PATH');
       cy.get('button#validate-btn').click();
 
@@ -196,7 +203,8 @@ describe('Check metadata import page', () => {
       cy.get('.path-spinner').should('not.be.visible');
       cy.get('#validate-spinner').should('not.be.visible');
       // change the saved md5 sum, which has the same effect as changing the file on the filesystem
-      cy.get('input[name="md5"]').eq(1).clear({ force: true }).type('1234abc', { force: true });
+      cy.get('input[name="md5"]').eq(1).as('md5Input').clear({ force: true });
+      cy.get('@md5Input').type('1234abc', { force: true });
       cy.get('#ignore-warnings-input').check();
       cy.get('button#import-btn').click();
 
@@ -221,8 +229,10 @@ describe('Check metadata import page', () => {
       cy.intercept('/metadataImport/importByPathOrContent*').as('import');
       cy.intercept('/metadataImport/details/*').as('details');
 
-      cy.get('#ticketNumber').clear().type('123');
-      cy.get('[name=paths]').eq(0).clear().type('/home/otp/filesystem/otp_example_data/example_import_project02_1.csv');
+      cy.get('#ticketNumber').clear();
+      cy.get('#ticketNumber').type('123');
+      cy.get('[name=paths]').eq(0).as('firstPath').clear();
+      cy.get('@firstPath').type('/home/otp/filesystem/otp_example_data/example_import_project02_1.csv');
       cy.get('input[type=radio][name=directoryStructure]').check('ABSOLUTE_PATH');
       cy.get('button#validate-btn').click();
       cy.get('.path-spinner').should('be.visible');
@@ -259,7 +269,8 @@ describe('Check metadata import page', () => {
       cy.fixture('file-uploads/example_import_project01_1.csv').as('file1');
       cy.fixture('file-uploads/example_import_project01_2.csv').as('file2');
 
-      cy.get('#ticketNumber').clear().type('245');
+      cy.get('#ticketNumber').clear();
+      cy.get('#ticketNumber').type('245');
       cy.get('input[type=radio][name=metadataFileSource]').check('FILE');
       cy.get('#file-container input[name=contentList]').should('be.visible').eq(0)
         .selectFile('@file1', { action: 'drag-drop' });

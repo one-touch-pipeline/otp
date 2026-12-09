@@ -53,12 +53,18 @@ describe('Check processing priority page', () => {
       cy.get('button.btn-secondary').contains('Cancel').should('exist');
       cy.intercept('/ProcessingPriority/save*').as('createProcessingPriority');
 
-      cy.get('input#pp-name').clear().type(`prio ${randomDate}`, { force: true });
-      cy.get('input#pp-priority').clear().type(randomNumberString, { force: true });
-      cy.get('input#pp-allowedParallelWorkflowRuns').clear().type('2', { force: true });
-      cy.get('input#pp-queue').clear().type(`queue ${randomDate}`, { force: true });
-      cy.get('input#pp-roddyConfigSuffix').clear().type(`suffix ${randomDate}`, { force: true });
-      cy.get('input#pp-errorMailPrefix').clear().type(`mail ${randomDate}`, { force: true });
+      cy.get('input#pp-name').clear();
+      cy.get('input#pp-name').type(`prio ${randomDate}`, { force: true });
+      cy.get('input#pp-priority').clear();
+      cy.get('input#pp-priority').type(randomNumberString, { force: true });
+      cy.get('input#pp-allowedParallelWorkflowRuns').clear();
+      cy.get('input#pp-allowedParallelWorkflowRuns').type('2', { force: true });
+      cy.get('input#pp-queue').clear();
+      cy.get('input#pp-queue').type(`queue ${randomDate}`, { force: true });
+      cy.get('input#pp-roddyConfigSuffix').clear();
+      cy.get('input#pp-roddyConfigSuffix').type(`suffix ${randomDate}`, { force: true });
+      cy.get('input#pp-errorMailPrefix').clear();
+      cy.get('input#pp-errorMailPrefix').type(`mail ${randomDate}`, { force: true });
       cy.get('button#bt-save').click();
       cy.wait('@createProcessingPriority')
         .then((interception) => {
@@ -106,12 +112,18 @@ describe('Check processing priority page', () => {
     it('should not be able to create a processing priority with invalid inputs', () => {
       cy.get('button.btn').contains('Create').click();
       // the save button starts disabled, so it is enabled with valid inputs first
-      cy.get('input#pp-name').clear().type(`prio3 ${randomDate}`, { force: true });
-      cy.get('input#pp-priority').clear().type((randomNumber + 1000).toString());
-      cy.get('input#pp-allowedParallelWorkflowRuns').clear().type('2', { force: true });
-      cy.get('input#pp-queue').clear().type('queue', { force: true });
-      cy.get('input#pp-roddyConfigSuffix').clear().type('suffix', { force: true });
-      cy.get('input#pp-errorMailPrefix').clear().type('mail', { force: true });
+      cy.get('input#pp-name').clear();
+      cy.get('input#pp-name').type(`prio3 ${randomDate}`, { force: true });
+      cy.get('input#pp-priority').clear();
+      cy.get('input#pp-priority').type((randomNumber + 1000).toString());
+      cy.get('input#pp-allowedParallelWorkflowRuns').clear();
+      cy.get('input#pp-allowedParallelWorkflowRuns').type('2', { force: true });
+      cy.get('input#pp-queue').clear();
+      cy.get('input#pp-queue').type('queue', { force: true });
+      cy.get('input#pp-roddyConfigSuffix').clear();
+      cy.get('input#pp-roddyConfigSuffix').type('suffix', { force: true });
+      cy.get('input#pp-errorMailPrefix').clear();
+      cy.get('input#pp-errorMailPrefix').type('mail', { force: true });
       cy.get('button#bt-save').should('not.be.disabled');
 
       // the name of an existing processing priority is invalid

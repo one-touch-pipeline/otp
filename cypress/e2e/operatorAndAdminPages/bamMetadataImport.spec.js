@@ -34,7 +34,8 @@ describe('Check bam metadata import page', () => {
       const filePath = '/home/otp/filesystem/bam-import/import.tsv'
       cy.intercept('/bamMetadataImport/validateOrImport*').as('validateOrImport');
 
-      cy.get('#path').clear().type(filePath);
+      cy.get('#path').clear();
+      cy.get('#path').type(filePath);
       cy.get('input#ticketNumber').type(ticketNumber);
       
       cy.get('input#validate').click();

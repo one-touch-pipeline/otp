@@ -102,7 +102,8 @@ describe('Check workflow config page', () => {
         cy.get('div.modal-content').find('select[name="libraryPreparationKits"]')
           .select(config[2].libraryPreparationKits, { force: true });
         cy.get('div.modal-content').find('select[name="type"]').select(config[2].type, { force: true });
-        cy.get('div.modal-content').find('textarea[name="value"]').clear().type(config[2].value);
+        cy.get('div.modal-content').find('textarea[name="value"]').as('configValueInput').clear();
+        cy.get('@configValueInput').type(config[2].value);
 
         cy.get('div.modal-content').find('#save-button').click();
 

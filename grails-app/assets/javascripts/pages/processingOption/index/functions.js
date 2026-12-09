@@ -20,7 +20,7 @@
  * SOFTWARE.
  */
 
-// eslint-disable-next-line no-unused-vars
+// eslint-disable-next-line no-unused-vars -- called from processingOption/index.gsp
 function onObsolete(rowIndex, name, type) {
   'use strict';
 
@@ -61,7 +61,7 @@ function onObsolete(rowIndex, name, type) {
   });
 }
 
-// eslint-disable-next-line no-unused-vars
+// eslint-disable-next-line no-unused-vars -- called from processingOption/index.gsp
 function onEdit(rowIndex) {
   'use strict';
 
@@ -70,7 +70,7 @@ function onEdit(rowIndex) {
   $(`#value-${rowIndex}`).prop('disabled', false);
 }
 
-// eslint-disable-next-line no-unused-vars
+// eslint-disable-next-line no-unused-vars -- called from processingOption/index.gsp
 function onSave(rowIndex, name, oldValue, type) {
   'use strict';
 

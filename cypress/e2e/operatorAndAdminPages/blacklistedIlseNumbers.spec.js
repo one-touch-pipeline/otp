@@ -111,7 +111,8 @@ describe('Check blacklisted ILSe Numbers page', () => {
 
       // removing information from the comment
       cy.get('@blacklistIlseRow').find('.edit-button-left').click();
-      cy.get('@blacklistIlseRow').find('.edit-switch-input').clear().type('test delimiters');
+      cy.get('@blacklistIlseRow').find('.edit-switch-input').as('commentInput').clear();
+      cy.get('@commentInput').type('test delimiters');
       cy.get('@blacklistIlseRow').find('button.save').click();
 
       cy.wait('@updateBlacklistComment').its('response.statusCode').should('eq', 200);

@@ -81,7 +81,7 @@ $(() => {
       if (retryCount <= 10) {
         setTimeout(initializeFixedColumns, 100);
       } else {
-        // eslint-disable-next-line no-console
+        // eslint-disable-next-line no-console -- report the failed setup of the fixed columns to the developer
         console.warn('initializeFixedColumns: giving up after 10 attempts (no scroll body).');
       }
     }

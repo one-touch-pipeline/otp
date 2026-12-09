@@ -47,7 +47,8 @@ describe('Check projectConfig page', () => {
     it('should add a comment', () => {
       cy.intercept('/projectConfig/saveProjectComment*').as('saveProjectComment');
 
-      cy.get('#comment-content').clear().type(`Hello World, this is a test comment: ${Cypress._.random(0, 1e6)}`);
+      cy.get('#comment-content').clear();
+      cy.get('#comment-content').type(`Hello World, this is a test comment: ${Cypress._.random(0, 1e6)}`);
       cy.get('#comment-box-container #button-save').click();
 
       cy.wait('@saveProjectComment').its('response.statusCode').should('eq', 200);
@@ -81,7 +82,9 @@ describe('Check projectConfig page', () => {
 
       cy.get('td').contains(cellKey).siblings().last()
         .find('#analysisDirInput')
-        .clear()
+        .clear();
+      cy.get('td').contains(cellKey).siblings().last()
+        .find('#analysisDirInput')
         .type(analysisDir);
 
       cy.get('td').contains(cellKey).siblings().last()
@@ -103,7 +106,9 @@ describe('Check projectConfig page', () => {
 
       cy.get('td').contains(cellKey).siblings().last()
         .find('#analysisDirInput')
-        .clear()
+        .clear();
+      cy.get('td').contains(cellKey).siblings().last()
+        .find('#analysisDirInput')
         .type(analysisDir);
 
       cy.get('td').contains(cellKey).siblings().last()
@@ -134,7 +139,9 @@ describe('Check projectConfig page', () => {
 
       cy.get('td').contains(cellKey).siblings().last()
         .find('#unixGroupInput')
-        .clear()
+        .clear();
+      cy.get('td').contains(cellKey).siblings().last()
+        .find('#unixGroupInput')
         .type(unixGroup);
 
       cy.get('td').contains(cellKey).siblings().last()
@@ -151,7 +158,9 @@ describe('Check projectConfig page', () => {
         .click();
       cy.get('td').contains(cellKey).siblings().last()
         .find('#unixGroupInput')
-        .clear()
+        .clear();
+      cy.get('td').contains(cellKey).siblings().last()
+        .find('#unixGroupInput')
         .type(unixGroupOrg);
       cy.get('td').contains(cellKey).siblings().last()
         .find('#button-save-unixGroup')

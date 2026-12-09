@@ -90,8 +90,8 @@ describe('test for individual page', () => {
         cy.get('@sampleContainer').find('.expandable-button').click();
 
         cy.get('@sampleContainer').find('input[name="editedSampleIdentifiers[0].delete"]').click();
-        cy.get('@sampleContainer').find('input[name="editedSampleIdentifiers[1].name"]').clear()
-          .type(sampleIdentifier2newName);
+        cy.get('@sampleContainer').find('input[name="editedSampleIdentifiers[1].name"]').as('sampleIdentifierInput').clear();
+        cy.get('@sampleIdentifierInput').type(sampleIdentifier2newName);
         cy.get('@sampleContainer').find('input#update').click();
 
         cy.get('#individualSampleTbl').contains(new RegExp(sampleIdentifier2newName, 'g')).should('exist');
