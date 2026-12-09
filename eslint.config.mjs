@@ -25,6 +25,7 @@ import eslintComments from "@eslint-community/eslint-plugin-eslint-comments/conf
 import pluginCypress from "eslint-plugin-cypress";
 import globals from "globals";
 
+import noLocalDateGetters from "./eslint-rules/no-local-date-getters.mjs";
 import requireCodeInComments from "./eslint-rules/require-code-in-comments.mjs";
 import requireCypressResponseStatus from "./eslint-rules/require-cypress-response-status.mjs";
 
@@ -43,6 +44,7 @@ export default [
     plugins: {
       local: {
         rules: {
+          "no-local-date-getters": noLocalDateGetters,
           "require-code-in-comments": requireCodeInComments,
           "require-cypress-response-status": requireCypressResponseStatus
         }
@@ -111,6 +113,7 @@ export default [
       'cypress/no-chained-get': 'error',
       'cypress/no-debug': 'error',
       'cypress/no-pause': 'error',
+      'local/no-local-date-getters': 'error',
       'local/require-cypress-response-status': 'error',
       // test titles and selectors are single string literals that cannot be wrapped, everything
       // around them stays within the limit
