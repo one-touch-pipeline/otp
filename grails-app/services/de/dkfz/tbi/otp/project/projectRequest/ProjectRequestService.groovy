@@ -25,7 +25,6 @@ import grails.gorm.transactions.Transactional
 import grails.web.mapping.LinkGenerator
 import groovy.transform.CompileDynamic
 import org.codehaus.groovy.runtime.InvokerHelper
-import org.hibernate.FetchMode
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.security.access.prepost.PreAuthorize
 
@@ -398,25 +397,28 @@ class ProjectRequestService {
         assert today: "today must not be null"
 
         String teamSignature = processingOptionService.findOptionAsString(ProcessingOption.OptionName.HELP_DESK_TEAM_NAME)
-        List<ProjectRequest> projectRequests = ProjectRequest.withCriteria {
-            fetchMode("requester", FetchMode.JOIN)
+        // distinct ids: the eagerly joined PI collections of the state would otherwise return a request once per PI
+        List<Long> projectRequestIds = ProjectRequest.withCriteria {
+            projections {
+                distinct("id")
+            }
             state {
                 eq("beanName", ProjectRequestStateProvider.getStateBeanName(Approval))
                 lt("approvalRoundStartedAt", today)
             }
             order("id", "asc")
-        } as List<ProjectRequest>
+        } as List<Long>
 
-        projectRequests.each { ProjectRequest projectRequest ->
+        projectRequestIds.each { Long projectRequestId ->
             try {
                 SessionUtils.withNewTransaction {
-                    sendReminderEmail(ProjectRequest.get(projectRequest.id), teamSignature)
+                    sendReminderEmail(ProjectRequest.get(projectRequestId), teamSignature)
                 }
             } catch (SaveMailException e) {
-                log.error("Failed to save reminder email for ProjectRequest ${projectRequest.id}: ${e.message}", e)
+                log.error("Failed to save reminder email for ProjectRequest ${projectRequestId}: ${e.message}", e)
                 throw e
             } catch (Exception e) {
-                log.error("Unexpected error sending reminder for ProjectRequest ${projectRequest.id}: ${e.message}", e)
+                log.error("Unexpected error sending reminder for ProjectRequest ${projectRequestId}: ${e.message}", e)
                 throw e
             }
         }
@@ -429,7 +431,8 @@ class ProjectRequestService {
             return
         }
         User requester = projectRequest.requester
-        List<String> recipients = projectAuthorities*.email
+        // PIs who already approved keep receiving the reminder until all PIs have approved
+        List<String> recipients = (ProjectRequestPersistentStateService.getAllProjectRequestAuthorities(projectRequest.state)*.email as List<String>).unique()
         List<String> ccs = [requester.email]
         String projectAuthoritiesUsernames = projectAuthorities.collect { "${it.realName} (${it.username})" }.join(", ")
         String subject = messageSourceService.createMessage("notification.projectRequest.reminder.subject", [

@@ -224,7 +224,7 @@ class ProjectRequestServiceIntegrationSpec extends Specification implements User
         0 * _
     }
 
-    void "sendReminderEmailsForPendingApprovals sends reminder only to unapproved PIs for Approval-state requests entered before today"() {
+    void "sendReminderEmailsForPendingApprovals sends reminder to all PIs, listing only unapproved PIs, for Approval-state requests entered before today"() {
         given:
         final LocalDate today = LocalDate.of(2026, 4, 15)
         final LocalDate yesterday = today.minusDays(1)
@@ -278,9 +278,81 @@ class ProjectRequestServiceIntegrationSpec extends Specification implements User
                 link              : link,
                 teamSignature     : emailSenderSalutation,
         ]) >> body
-        1 * projectRequestService.mailHelperService.saveMail(subject, body, [unapprovedPi.email], [requester.email])
+        1 * projectRequestService.mailHelperService.saveMail(subject, body, [unapprovedPi.email, approvedPi.email], [requester.email])
         1 * projectRequestService.processingOptionService.findOptionAsString(ProcessingOption.OptionName.HELP_DESK_TEAM_NAME) >> emailSenderSalutation
         0 * projectRequestService.mailHelperService.saveMail(_, _, _, _)
+    }
+
+    void "sendReminderEmailsForPendingApprovals sends only one reminder per request when several PIs have not approved"() {
+        given:
+        final LocalDate today = LocalDate.of(2026, 4, 15)
+        final User requester = createUser()
+        final List<User> unapprovedPis = [createUser(), createUser(), createUser()]
+        final ProjectRequest request = createProjectRequest([requester: requester], [
+                beanName              : "approval",
+                usersThatNeedToApprove: unapprovedPis,
+        ])
+        ProjectRequestPersistentState.executeUpdate(
+                "UPDATE ProjectRequestPersistentState SET approvalRoundStartedAt = :date WHERE id = :id",
+                [date: today.minusDays(1), id: request.state.id]
+        )
+        // withNewTransaction opens a new Hibernate session where uncommitted test data is invisible
+        GroovySpy(ProjectRequest, global: true)
+        ProjectRequest.get(request.id) >> request
+        projectRequestService.messageSourceService.createMessage("notification.projectRequest.reminder.subject", _) >> subject
+        projectRequestService.messageSourceService.createMessage("notification.projectRequest.reminder.body", _) >> body
+
+        when:
+        projectRequestService.sendReminderEmailsForPendingApprovals(today)
+
+        then:
+        1 * projectRequestService.mailHelperService.saveMail(subject, body, { List<String> recipients ->
+            recipients as Set == unapprovedPis*.email as Set
+        }, [requester.email])
+        0 * projectRequestService.mailHelperService.saveMail(_, _, _, _)
+    }
+
+    void "sendReminderEmailsForPendingApprovals: #scenario"() {
+        given:
+        final LocalDate today = LocalDate.of(2026, 4, 15)
+        final User requester = createUser()
+        final List<User> pendingPis = (0..<pendingPiCount).collect { createUser() }
+        final List<User> approvedPis = (0..<approvedPiCount).collect { createUser() }
+        final ProjectRequest request = createProjectRequest([requester: requester], [
+                beanName                : stateName,
+                usersThatNeedToApprove  : pendingPis,
+                usersThatAlreadyApproved: approvedPis,
+        ])
+        ProjectRequestPersistentState.executeUpdate(
+                "UPDATE ProjectRequestPersistentState SET approvalRoundStartedAt = :date WHERE id = :id",
+                [date: today.minusDays(1), id: request.state.id]
+        )
+        // withNewTransaction opens a new Hibernate session where uncommitted test data is invisible
+        GroovySpy(ProjectRequest, global: true)
+        ProjectRequest.get(request.id) >> request
+        projectRequestService.messageSourceService.createMessage("notification.projectRequest.reminder.subject", _) >> subject
+        projectRequestService.processingOptionService.findOptionAsString(ProcessingOption.OptionName.HELP_DESK_TEAM_NAME) >> emailSenderSalutation
+        projectRequestService.linkGenerator.link(_) >> link
+        final String expectedAuthorities = pendingPis.collect { "${it.realName} (${it.username})" }.join(", ")
+
+        when:
+        projectRequestService.sendReminderEmailsForPendingApprovals(today)
+
+        then:
+        expectedMails * projectRequestService.messageSourceService.createMessage("notification.projectRequest.reminder.body", [
+                projectRequestName: request.name,
+                projectAuthorities: expectedAuthorities,
+                link              : link,
+                teamSignature     : emailSenderSalutation,
+        ]) >> body
+        expectedMails * projectRequestService.mailHelperService.saveMail(subject, body, pendingPis*.email, [requester.email])
+        0 * projectRequestService.mailHelperService.saveMail(_, _, _, _)
+
+        where:
+        scenario                                     | stateName  | pendingPiCount | approvedPiCount || expectedMails
+        "single pending PI gets the reminder"        | "approval" | 1              | 0               || 1
+        "no reminder when all PIs approved"          | "approval" | 0              | 2               || 0
+        "no reminder once request is approved"       | "approved" | 0              | 2               || 0
     }
 
     void "sendReminderEmailsForPendingApprovals skips re-entered Approval when approvalRoundStartedAt is today"() {
