@@ -25,6 +25,22 @@ import spock.lang.Specification
 
 class OtpPropertySpec extends Specification {
 
+    void "database timeout #key has a valid default and rejects unsafe values"() {
+        when:
+        OtpProperty property = OtpProperty.getByKey(key)
+
+        then:
+        property != null
+        property.defaultValue == expectedDefault
+        property.validator.validate(expectedDefault)
+        !property.validator.validate('5min; invalid')
+
+        where:
+        key                                        | expectedDefault
+        'otp.database.lock.timeout'                | '5min'
+        'otp.database.idle.in.transaction.timeout' | '60min'
+    }
+
     void 'ensure that the keys are unique'() {
         expect:
         OtpProperty.values()*.key == OtpProperty.values()*.key.unique()

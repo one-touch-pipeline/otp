@@ -88,8 +88,7 @@ class JobService {
     private void createRestartedJob(WorkflowStep stepToRestart) {
         assert stepToRestart
         WorkflowRun run = stepToRestart.workflowRun
-        workflowRunService.lockAndRefreshWorkflowRunWithSteps(run)
-        List<WorkflowStep> workflowSteps = run.workflowSteps
+        run.refresh()
 
         if (run.project.state == Project.State.ARCHIVED || run.project.state == Project.State.DELETED) {
             throw new FileAccessForProjectNotAllowedException(
@@ -111,6 +110,9 @@ class JobService {
                             "multiple processes writing into the same files. To avoid the risk data corruption and inconsistency the job shouldn't be " +
                             "restarted. Please restart the workflow instead, if possible. See <a href = \"${link}\"> detail page</a>")
         }
+
+        workflowRunService.lockAndRefreshWorkflowRunWithSteps(run)
+        List<WorkflowStep> workflowSteps = run.workflowSteps
 
         assert run.state == WorkflowRun.State.FAILED: "Can not restart job of ${run.displayName}, " +
                 "since the workflow is not in the failed state"

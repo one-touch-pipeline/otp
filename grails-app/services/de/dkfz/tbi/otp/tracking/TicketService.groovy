@@ -43,12 +43,12 @@ class TicketService {
     NotificationCreator notificationCreator
 
     /**
-     * helper do get pessimistic lock for ticket and wait till 10 seconds therefore
+     * Acquires a pessimistic lock on the ticket.
      */
     @CompileDynamic
     private void lockTicket(Ticket ticket) {
         Ticket.withSession { Session s ->
-            s.refresh(ticket, new LockOptions(LockMode.PESSIMISTIC_WRITE).setTimeOut(10000))
+            s.refresh(ticket, new LockOptions(LockMode.PESSIMISTIC_WRITE))
         }
     }
 

@@ -87,7 +87,7 @@ class AutoRestartActionService {
                     "STOP, since job restart failed", matches)
             return
         }
-        logService.addSimpleLogEntry(workflowStep, "Create restarted job")
+        logService.addSimpleLogEntryInCurrentTransaction(workflowStep, "Create restarted job")
         errorNotificationService.send(workflowStep, WorkflowJobErrorDefinition.Action.RESTART_JOB,
                 "combining matches rules say ${WorkflowJobErrorDefinition.Action.RESTART_JOB}", matches)
     }

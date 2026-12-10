@@ -61,8 +61,6 @@ class NotificationService {
             NotificationState.SKIPPED,
     ] as Set
 
-    private static final int PESSIMISTIC_WRITE_TIME_OUT = 10000
-
     // Conservative batch size for the IN-list of workflow runs, which can reach five digits for a single import.
     // Not the JDBC limit (65,535, see WorkflowRunService#getCriteria) -- just a safe chunk size, as in DeletionService.
     private static final int WORKFLOW_RUN_QUERY_CHUNK_SIZE = 1000
@@ -485,13 +483,13 @@ class NotificationService {
 
     private static void lockNotification(Notification notification) {
         Notification.withSession { Session session ->
-            session.refresh(notification, new LockOptions(LockMode.PESSIMISTIC_WRITE).setTimeOut(PESSIMISTIC_WRITE_TIME_OUT))
+            session.refresh(notification, new LockOptions(LockMode.PESSIMISTIC_WRITE))
         }
     }
 
     private static void lockNotificationStatus(NotificationStatus notificationStatus) {
         NotificationStatus.withSession { Session session ->
-            session.refresh(notificationStatus, new LockOptions(LockMode.PESSIMISTIC_WRITE).setTimeOut(PESSIMISTIC_WRITE_TIME_OUT))
+            session.refresh(notificationStatus, new LockOptions(LockMode.PESSIMISTIC_WRITE))
         }
     }
 }

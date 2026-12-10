@@ -136,6 +136,20 @@ enum OtpProperty {
             EnumSet.of(UsedIn.PRODUCTION, UsedIn.DEVELOPMENT), "30s"),
 
     /**
+     * Maximum PostgreSQL lock wait for both the application and console pools. Default is 5 minutes; ignored for H2.
+     * Use {@code SET LOCAL lock_timeout} inside a transaction when a particular operation needs a different limit.
+     */
+    DATABASE_LOCK_TIMEOUT('otp.database.lock.timeout', TypeValidators.POSTGRES_DURATION,
+            EnumSet.of(UsedIn.PRODUCTION, UsedIn.DEVELOPMENT), "5min"),
+
+    /**
+     * Maximum time a PostgreSQL session may remain idle in a transaction, for both pools. Default is 60 minutes;
+     * ignored for H2.
+     */
+    DATABASE_IDLE_IN_TRANSACTION_TIMEOUT('otp.database.idle.in.transaction.timeout', TypeValidators.POSTGRES_DURATION,
+            EnumSet.of(UsedIn.PRODUCTION, UsedIn.DEVELOPMENT), "60min"),
+
+    /**
      * The count of maximum active connections to the database for the groovy web console. Default to 5.
      */
     DATABASE_CONSOLE_MAX_ACTIVE_CONNECTION('otp.database.console.max.active.connection', TypeValidators.POSITIVE_NUMBER,

@@ -33,6 +33,7 @@ import de.dkfz.tbi.otp.workflowExecution.log.WorkflowMessageLog
 
 /**
  * Helper to add new logs to an {@link WorkflowStep} using an separate transaction, so it is added persistently.
+ * The exception is {@link #addSimpleLogEntryInCurrentTransaction}, which uses the current transaction.
  */
 @Transactional
 class LogService {
@@ -66,6 +67,21 @@ class LogService {
                     createdBy   : userName(),
             ]).save(flush: true)
         }
+        if (workflowTest) {
+            log.debug("Message to ${workflowStep.id}: ${message}")
+        }
+    }
+
+    /**
+     * Add the message as {@link WorkflowMessageLog} to {@link WorkflowStep} in the current transaction.
+     * Use it when the current transaction holds a lock on the step, since a new transaction would wait for that lock.
+     */
+    void addSimpleLogEntryInCurrentTransaction(WorkflowStep workflowStep, String message) {
+        new WorkflowMessageLog([
+                workflowStep: workflowStep,
+                message     : message,
+                createdBy   : userName(),
+        ]).save(flush: true)
         if (workflowTest) {
             log.debug("Message to ${workflowStep.id}: ${message}")
         }

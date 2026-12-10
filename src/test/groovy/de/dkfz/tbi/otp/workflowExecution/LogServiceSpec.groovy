@@ -176,6 +176,25 @@ class LogServiceSpec extends Specification implements ServiceUnitTest<LogService
         logs[0].workflowStep == workflowStep
     }
 
+    void "addSimpleLogEntryInCurrentTransaction, when the user is not set, then add the message to the step with the username = SYSTEM"() {
+        given:
+        WorkflowStep workflowStep = createWorkflowStep()
+        String message = "message ${nextId}"
+
+        when:
+        service.addSimpleLogEntryInCurrentTransaction(workflowStep, message)
+
+        then:
+        1 * service.processingOptionService.findOptionAsString(ProcessingOption.OptionName.OTP_SYSTEM_USER) >> SYSTEM_USER
+
+        List<WorkflowLog> logs = WorkflowLog.all
+        logs.size() == 1
+        WorkflowMessageLog log = logs[0] as WorkflowMessageLog
+        log.message == message
+        log.workflowStep == workflowStep
+        log.createdBy == SYSTEM_USER
+    }
+
     void "addCommandLogEntry, should create a new WorkflowCommandLog when ProcessOutput is set"() {
         given:
         User testUser = createUser()

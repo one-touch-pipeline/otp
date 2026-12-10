@@ -27,6 +27,8 @@ import spock.lang.Specification
 import spock.lang.Unroll
 
 import de.dkfz.tbi.otp.domainFactory.workflowSystem.WorkflowSystemDomainFactory
+import de.dkfz.tbi.otp.project.Project
+import de.dkfz.tbi.otp.utils.exceptions.FileAccessForProjectNotAllowedException
 import de.dkfz.tbi.otp.workflow.restartHandler.BeanToRestartNotFoundInWorkflowRunException
 import de.dkfz.tbi.otp.workflow.shared.WorkflowJobIsNotRestartableException
 import de.dkfz.tbi.otp.workflowExecution.log.WorkflowMessageLog
@@ -257,7 +259,7 @@ class JobServiceSpec extends Specification implements DataTest, WorkflowSystemDo
         }
 
         service.workflowRunService = Mock(WorkflowRunService) {
-            1 * it.lockAndRefreshWorkflowRunWithSteps(_)
+            0 * it.lockAndRefreshWorkflowRunWithSteps(_)
             0 * _
         }
 
@@ -266,6 +268,25 @@ class JobServiceSpec extends Specification implements DataTest, WorkflowSystemDo
 
         then:
         thrown(WorkflowJobIsNotRestartableException)
+    }
+
+    @Unroll
+    void "createRestartedJobAfterJobFailure rejects a project in state #state without locking the transaction"() {
+        given:
+        WorkflowStep step = createWorkflowStep(state: WorkflowStep.State.FAILED)
+        step.workflowRun.project.state = state
+        step.workflowRun.project.save(flush: true)
+        service.workflowRunService = Mock(WorkflowRunService)
+
+        when:
+        service.createRestartedJobAfterJobFailure(step)
+
+        then:
+        thrown(FileAccessForProjectNotAllowedException)
+        0 * service.workflowRunService.lockAndRefreshWorkflowRunWithSteps(_)
+
+        where:
+        state << [Project.State.ARCHIVED, Project.State.DELETED]
     }
 
     void "test createRestartedJobAfterSystemRestart"() {

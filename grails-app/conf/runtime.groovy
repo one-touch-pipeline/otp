@@ -53,11 +53,18 @@ String databaseConsoleMaxResultBuffer = otpProperties.getProperty(OtpProperty.DA
         OtpProperty.DATABASE_CONSOLE_MAX_RESULT_BUFFER.defaultValue
 String databaseConsoleStatementTimeout = otpProperties.getProperty(OtpProperty.DATABASE_CONSOLE_STATEMENT_TIMEOUT.key) ?:
         OtpProperty.DATABASE_CONSOLE_STATEMENT_TIMEOUT.defaultValue
+String databaseLockTimeout = otpProperties.getProperty(OtpProperty.DATABASE_LOCK_TIMEOUT.key) ?: OtpProperty.DATABASE_LOCK_TIMEOUT.defaultValue
+String databaseIdleInTransactionTimeout = otpProperties.getProperty(OtpProperty.DATABASE_IDLE_IN_TRANSACTION_TIMEOUT.key) ?:
+        OtpProperty.DATABASE_IDLE_IN_TRANSACTION_TIMEOUT.defaultValue
 long databaseConsoleMaxConnection = (otpProperties.getProperty(OtpProperty.DATABASE_CONSOLE_MAX_ACTIVE_CONNECTION.key) ?:
         OtpProperty.DATABASE_CONSOLE_MAX_ACTIVE_CONNECTION.defaultValue) as long
 // pgjdbc connection properties, see https://jdbc.postgresql.org/documentation/use/
-String databaseConnectionProperties = "maxResultBuffer=${databaseMaxResultBuffer}"
-String databaseConsoleConnectionProperties = "maxResultBuffer=${databaseConsoleMaxResultBuffer};options=-c statement_timeout=${databaseConsoleStatementTimeout}"
+Closure<String> timeoutOptions = { String lockTimeout, String idleInTransactionTimeout ->
+    return "-c lock_timeout=${lockTimeout} -c idle_in_transaction_session_timeout=${idleInTransactionTimeout}".toString()
+}
+String databaseTimeoutOptions = timeoutOptions(databaseLockTimeout, databaseIdleInTransactionTimeout)
+String databaseConnectionProperties = "maxResultBuffer=${databaseMaxResultBuffer};options=${databaseTimeoutOptions}"
+String databaseConsoleConnectionProperties = "maxResultBuffer=${databaseConsoleMaxResultBuffer};options=-c statement_timeout=${databaseConsoleStatementTimeout} ${databaseTimeoutOptions}"
 
 // set per-environment serverURL stem for creating absolute links
 environments {
@@ -118,12 +125,12 @@ Map<String, Object> dataSourcePoolProperties = [
         connectionProperties         : databaseConnectionProperties,                    // limits of the JDBC driver, e.g. maxResultBuffer
 ]
 
-// Validates every borrowed connection of the console pool by resetting the statement_timeout to the value of the
-// connection properties, so a plain 'SET statement_timeout' of a console script does not leak into later console requests.
+// Reset timeout settings each time a connection is taken from the console pool, so session changes do not leak into
+// later console requests.
 Map<String, Object> consoleConnectionResetProperties = [
         testOnBorrow      : true,
         validationInterval: 0,
-        validationQuery   : "RESET statement_timeout",
+        validationQuery   : "RESET statement_timeout; RESET lock_timeout; RESET idle_in_transaction_session_timeout",
 ]
 
 // Overrides of the dataSource pool properties for the restricted pool used by the groovy web console, see
@@ -190,10 +197,15 @@ environments {
             }
         }
         if (useDocker) {
-            // short timeout, so ConsoleRoutingDataSourceIntegrationSpec can verify that the console overrides reach pgjdbc;
+            // short timeouts, so ConsoleRoutingDataSourceIntegrationSpec can verify that the options reach pgjdbc in both
+            // pools and that a lock wait fails instead of hanging
             // not for H2, which does not understand pgjdbc's options
+            String testTimeoutOptions = timeoutOptions("2s", "10min")
+            dataSource.properties = [
+                    connectionProperties: "options=${testTimeoutOptions}".toString(),
+            ]
             consoleDataSource.poolProperties = [
-                    connectionProperties: "options=-c statement_timeout=1s",
+                    connectionProperties: "options=-c statement_timeout=1s ${testTimeoutOptions}".toString(),
             ] + consoleConnectionResetProperties
         }
     }

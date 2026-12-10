@@ -98,6 +98,8 @@ class AutoRestartActionServiceSpec extends Specification implements ServiceUnitT
         then:
         1 * service.jobService.searchForJobToRestart(workflowStep, errorDefinition.beanToRestart) >> workflowStepToRestart
         1 * service.jobService.createRestartedJobAfterJobFailure(workflowStepToRestart)
+        1 * service.logService.addSimpleLogEntryInCurrentTransaction(workflowStep, "Create restarted job")
+        0 * service.logService.addSimpleLogEntry(workflowStep, "Create restarted job")
         1 * service.errorNotificationService.send(workflowStep, action, _, [errorDefinition])
     }
 

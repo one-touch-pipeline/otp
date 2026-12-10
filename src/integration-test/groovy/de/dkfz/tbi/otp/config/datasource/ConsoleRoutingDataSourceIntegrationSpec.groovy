@@ -27,6 +27,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.datasource.DelegatingDataSource
 import spock.lang.IgnoreIf
 import spock.lang.Specification
+import spock.lang.Unroll
 
 import de.dkfz.tbi.otp.ngsdata.SeqType
 
@@ -39,6 +40,14 @@ class ConsoleRoutingDataSourceIntegrationSpec extends Specification {
 
     /** PostgreSQL error code for a statement canceled, e.g. by statement_timeout */
     private static final String QUERY_CANCELED = "57014"
+
+    /** PostgreSQL error code for a lock wait that was ended, e.g. by lock_timeout */
+    private static final String LOCK_NOT_AVAILABLE = "55P03"
+
+    /** The lock and idle-in-transaction timeouts set for both pools in the test environment of runtime.groovy */
+    private static final List<String> TEST_TIMEOUTS = ["2s", "10min"].asImmutable()
+
+    private static final String SELECT_TIMEOUTS = "select current_setting('lock_timeout'), current_setting('idle_in_transaction_session_timeout')"
 
     /** Upper bound of borrows until the pool hands out a returned connection again, larger than the default pool size */
     private static final int MAX_BORROWS_TO_REUSE = 20
@@ -109,12 +118,50 @@ class ConsoleRoutingDataSourceIntegrationSpec extends Specification {
     }
 
     @IgnoreIf({ !(System.getProperty("databaseForIntegrationTest") in ["DOCKER", "DOCKER_CI"]) })
-    void "a statement_timeout set by a console script is reset when the connection is borrowed again"() {
+    void "the lock and idle-in-transaction timeouts are set in the default and the console pool"() {
+        given:
+        ConsoleRoutingDataSource routing = routingDataSource
+
+        when:
+        List<String> defaultTimeouts = queryStrings(routing, SELECT_TIMEOUTS)
+        ConsoleDataSourceContext.markConsole()
+        List<String> consoleTimeouts = queryStrings(routing, SELECT_TIMEOUTS)
+
+        then:
+        defaultTimeouts == TEST_TIMEOUTS
+        consoleTimeouts == TEST_TIMEOUTS
+    }
+
+    @IgnoreIf({ !(System.getProperty("databaseForIntegrationTest") in ["DOCKER", "DOCKER_CI"]) })
+    void "a lock wait in the default pool fails after the lock timeout instead of waiting forever"() {
+        given:
+        ConsoleRoutingDataSource routing = routingDataSource
+
+        when: "a second connection of the default pool waits for a lock that another connection holds"
+        routing.connection.withCloseable { lockHolder ->
+            lockHolder.autoCommit = false
+            lockHolder.createStatement().withCloseable { it.execute("LOCK TABLE seq_type IN ACCESS EXCLUSIVE MODE") }
+            try {
+                queryString(routing, "select count(*) from seq_type")
+            } finally {
+                lockHolder.rollback()
+            }
+        }
+
+        then:
+        SQLException e = thrown()
+        e.class.name == "org.postgresql.util.PSQLException"
+        e.SQLState == LOCK_NOT_AVAILABLE
+    }
+
+    @Unroll
+    @IgnoreIf({ !(System.getProperty("databaseForIntegrationTest") in ["DOCKER", "DOCKER_CI"]) })
+    void "a #setting set by a console script is reset when the connection is borrowed again"() {
         given:
         ConsoleRoutingDataSource routing = routingDataSource
         ConsoleDataSourceContext.markConsole()
         String backendPid = routing.connection.withCloseable { connection ->
-            connection.createStatement().withCloseable { it.execute("SET statement_timeout = 0") }
+            connection.createStatement().withCloseable { it.execute("SET ${setting} = 0") }
             return connection.createStatement().withCloseable { statement ->
                 statement.executeQuery("select pg_backend_pid()").withCloseable { resultSet ->
                     resultSet.next()
@@ -125,13 +172,19 @@ class ConsoleRoutingDataSourceIntegrationSpec extends Specification {
 
         when: "borrowing until the same connection is handed out again"
         List<String> timeoutOfSameConnection = (1..MAX_BORROWS_TO_REUSE).findResults {
-            List<String> pidAndTimeout = queryStrings(routing, "select pg_backend_pid(), current_setting('statement_timeout')")
+            List<String> pidAndTimeout = queryStrings(routing, "select pg_backend_pid(), current_setting('${setting}')")
             return pidAndTimeout[0] == backendPid ? pidAndTimeout[1] : null
         }
 
         then:
         timeoutOfSameConnection
-        timeoutOfSameConnection.every { it == "1s" }
+        timeoutOfSameConnection.every { it == expected }
+
+        where:
+        setting                               || expected
+        "statement_timeout"                   || "1s"
+        "lock_timeout"                        || "2s"
+        "idle_in_transaction_session_timeout" || "10min"
     }
 
     /**

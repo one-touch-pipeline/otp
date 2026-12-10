@@ -55,8 +55,6 @@ class WorkflowRunService {
     WorkflowStepService workflowStepService
     WesRunService wesRunService
 
-    public static final int PESSIMISTIC_WRITE_TIME_OUT = 10000
-
     public static final List<WorkflowRun.State> STATES_COUNTING_AS_RUNNING = [
             WorkflowRun.State.RUNNING_OTP,
             WorkflowRun.State.RUNNING_WES,
@@ -183,14 +181,15 @@ class WorkflowRunService {
     }
 
     /**
-     * helper do get pessimistic lock for workflowRun and all its steps and wait therefor for 10 second
+     * Acquires pessimistic locks on the workflow run and its steps. PostgreSQL lock waits are limited by
+     * {@code otp.database.lock.timeout} when configured.
      */
     @CompileDynamic
     void lockAndRefreshWorkflowRunWithSteps(WorkflowRun run) {
         WorkflowRun.withSession { Session s ->
-            s.refresh(run, new LockOptions(LockMode.PESSIMISTIC_WRITE).setTimeOut(PESSIMISTIC_WRITE_TIME_OUT))
+            s.refresh(run, new LockOptions(LockMode.PESSIMISTIC_WRITE))
             run.workflowSteps.each {
-                s.refresh(it, new LockOptions(LockMode.PESSIMISTIC_WRITE).setTimeOut(PESSIMISTIC_WRITE_TIME_OUT))
+                s.refresh(it, new LockOptions(LockMode.PESSIMISTIC_WRITE))
             }
         }
     }
