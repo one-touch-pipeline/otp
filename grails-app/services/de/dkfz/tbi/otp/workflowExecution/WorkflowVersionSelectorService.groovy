@@ -146,6 +146,61 @@ class WorkflowVersionSelectorService {
         }
     }
 
+    /**
+     * Update the import workflow version for the given project and seqType.
+     * Since only one import workflow is allowed per project and seqType, the selectors of all other import workflows will be deprecated.
+     * @param project is the current project
+     * @param seqType is the current seqType, must not be null
+     * @param workflow is the current workflow, must be an import workflow
+     * @param version is the new workflow version, must belong to the given workflow
+     * @return the created or updated WorkflowVersionSelector, or null if the workflow is not an import workflow
+     */
+    WorkflowVersionSelector updateImportVersion(Project project, SeqType seqType, Workflow workflow, WorkflowVersion version) {
+        if (!workflowService.isFastqImportWorkflow(workflow)) {
+            return null
+        }
+
+        assert version?.apiVersion?.workflow == workflow : "The provided version ${version} does not belong to the provided workflow ${workflow}."
+        deprecateOtherImportWorkflowSelectors(project, seqType, workflow)
+
+        return createOrUpdate(project, seqType, version)
+    }
+
+    /**
+     * Deprecate the selectors of all other import workflows for the given project and seqType.
+     * Only one import workflow may be active per project and seqType.
+     * If the current workflow is not an import workflow, nothing will be done.
+     * @param project is the current project
+     * @param seqType is the current seqType, must not be null
+     * @param currentWorkflow is the current workflow, must be an import workflow
+     */
+    @CompileDynamic
+    void deprecateOtherImportWorkflowSelectors(Project project, SeqType seqType, Workflow currentWorkflow) {
+        assert seqType: "Parameter seqType must not be null."
+        if (!workflowService.isFastqImportWorkflow(currentWorkflow)) {
+            return
+        }
+
+        List<WorkflowVersionSelector> activeSiblingImportSelectors = WorkflowVersionSelector.createCriteria().list {
+            isNull('deprecationDate')
+            eq('project', project)
+            eq('seqType', seqType)
+            workflowVersion {
+                apiVersion {
+                    workflow {
+                        'in'('name', WorkflowService.FASTQ_IMPORT_WORKFLOWS)
+                        ne('id', currentWorkflow.id)
+                    }
+                }
+            }
+        } as List<WorkflowVersionSelector>
+
+        activeSiblingImportSelectors.each { selector ->
+            selector.deprecationDate = LocalDate.now()
+            selector.save(flush: true)
+        }
+    }
+
     @CompileDynamic
     void deprecateSelectorIfUnused(WorkflowVersionSelector wvSelector) {
         assert wvSelector

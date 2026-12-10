@@ -31,6 +31,7 @@ import de.dkfz.tbi.otp.domainFactory.workflowSystem.WorkflowSystemDomainFactory
 import de.dkfz.tbi.otp.ngsdata.SeqType
 import de.dkfz.tbi.otp.project.Project
 import de.dkfz.tbi.otp.utils.CollectionUtils
+import de.dkfz.tbi.otp.workflow.datainstallation.DataInstallationWorkflow
 import de.dkfz.tbi.otp.workflow.fastqc.BashFastQcWorkflow
 import de.dkfz.tbi.otp.workflow.fastqc.WesFastQcWorkflow
 
@@ -50,6 +51,21 @@ class WorkflowVersionSelectorServiceHibernateSpec extends HibernateSpec implemen
                 WorkflowVersionSelector,
                 ReferenceGenomeSelector,
         ]
+    }
+
+    /**
+     * Creates an active selector for each import workflow on the given project and seqType,
+     * keyed by workflow name, and wires a real WorkflowService into the service under test.
+     */
+    private Map<String, WorkflowVersionSelector> createImportSelectors(Project project, SeqType seqType) {
+        service.workflowService = new WorkflowService()
+        return [DataInstallationWorkflow.WORKFLOW, "FASTQ to CRAM"].collectEntries { String name ->
+            [(name): createWorkflowVersionSelector(
+                    project: project,
+                    seqType: seqType,
+                    workflowVersion: createWorkflowVersion(apiVersion: createWorkflowApiVersion(workflow: createWorkflow(name: name)))
+            )]
+        }
     }
 
     @Unroll
@@ -565,5 +581,130 @@ class WorkflowVersionSelectorServiceHibernateSpec extends HibernateSpec implemen
         result.size() == 2
         result.contains(selectorWithNullSeqType)
         result.contains(selectorWithSeqType)
+    }
+
+    void "deprecateOtherImportWorkflowSelectors, when current workflow is #currentName, then deprecate only the sibling import selector"() {
+        given:
+        Project project = createProject()
+        SeqType seqType = createSeqType()
+        Map<String, WorkflowVersionSelector> importSelectors = createImportSelectors(project, seqType)
+        WorkflowVersionSelector currentSelector = importSelectors[currentName]
+        WorkflowVersionSelector siblingSelector = importSelectors[siblingName]
+        WorkflowVersion nonImportVersion = createWorkflowVersion(apiVersion: createWorkflowApiVersion(workflow: createWorkflow()))
+
+        List<WorkflowVersionSelector> untouchedSelectors = [
+                createWorkflowVersionSelector(project: project, seqType: seqType, workflowVersion: nonImportVersion),
+                createWorkflowVersionSelector(project: project, seqType: createSeqType(), workflowVersion: siblingSelector.workflowVersion),
+                createWorkflowVersionSelector(project: createProject(), seqType: seqType, workflowVersion: siblingSelector.workflowVersion),
+        ]
+
+        when:
+        service.deprecateOtherImportWorkflowSelectors(project, seqType, currentSelector.workflowVersion.workflow)
+
+        then:
+        siblingSelector.refresh()
+        siblingSelector.deprecationDate == LocalDate.now()
+        currentSelector.refresh()
+        currentSelector.deprecationDate == null
+        untouchedSelectors*.refresh()
+        untouchedSelectors*.deprecationDate == [null, null, null]
+
+        where:
+        currentName                       | siblingName
+        DataInstallationWorkflow.WORKFLOW | "FASTQ to CRAM"
+        "FASTQ to CRAM"                   | DataInstallationWorkflow.WORKFLOW
+    }
+
+    void "deprecateOtherImportWorkflowSelectors, when current workflow is not an import workflow, then deprecate nothing"() {
+        given:
+        Project project = createProject()
+        SeqType seqType = createSeqType()
+        Collection<WorkflowVersionSelector> importSelectors = createImportSelectors(project, seqType).values()
+
+        when:
+        service.deprecateOtherImportWorkflowSelectors(project, seqType, createWorkflow(name: BashFastQcWorkflow.WORKFLOW))
+
+        then:
+        importSelectors*.refresh()
+        importSelectors*.deprecationDate == [null, null]
+    }
+
+    void "deprecateOtherImportWorkflowSelectors, when seqType is null, then throw an assertion error and deprecate nothing"() {
+        given:
+        Project project = createProject()
+        Map<String, WorkflowVersionSelector> importSelectors = createImportSelectors(project, createSeqType())
+
+        when:
+        service.deprecateOtherImportWorkflowSelectors(project, null, importSelectors[DataInstallationWorkflow.WORKFLOW].workflowVersion.workflow)
+
+        then:
+        thrown(AssertionError)
+        importSelectors.values()*.refresh()
+        importSelectors.values()*.deprecationDate == [null, null]
+    }
+
+    void "updateImportVersion, when the CRAM workflow is set, then create its selector and deprecate the FASTQ import selector"() {
+        given:
+        Project project = createProject()
+        SeqType seqType = createSeqType()
+        service.workflowService = new WorkflowService()
+        WorkflowVersionSelector fastqSelector = createWorkflowVersionSelector(
+                project: project,
+                seqType: seqType,
+                workflowVersion: createWorkflowVersion(apiVersion: createWorkflowApiVersion(workflow: createWorkflow(name: DataInstallationWorkflow.WORKFLOW)))
+        )
+        Workflow cramWorkflow = createWorkflow(name: "FASTQ to CRAM")
+        WorkflowVersion cramVersion = createWorkflowVersion(apiVersion: createWorkflowApiVersion(workflow: cramWorkflow))
+
+        when:
+        WorkflowVersionSelector result = service.updateImportVersion(project, seqType, cramWorkflow, cramVersion)
+
+        then:
+        result.workflowVersion == cramVersion
+        result.seqType == seqType
+        fastqSelector.refresh()
+        fastqSelector.deprecationDate == LocalDate.now()
+        WorkflowVersionSelector.findAllByProjectAndDeprecationDateIsNull(project) == [result]
+    }
+
+    void "updateImportVersion, when the workflow is not an import workflow, then return null and change nothing"() {
+        given:
+        Project project = createProject()
+        SeqType seqType = createSeqType()
+        Collection<WorkflowVersionSelector> importSelectors = createImportSelectors(project, seqType).values()
+        Workflow fastqcWorkflow = createWorkflow(name: BashFastQcWorkflow.WORKFLOW)
+        WorkflowVersion fastqcVersion = createWorkflowVersion(apiVersion: createWorkflowApiVersion(workflow: fastqcWorkflow))
+
+        when:
+        WorkflowVersionSelector result = service.updateImportVersion(project, seqType, fastqcWorkflow, fastqcVersion)
+
+        then:
+        result == null
+        importSelectors*.refresh()
+        importSelectors*.deprecationDate == [null, null]
+        WorkflowVersionSelector.findAllByProjectAndDeprecationDateIsNull(project).size() == 2
+    }
+
+    void "updateImportVersion, when #condition, then throw an assertion error and change nothing"() {
+        given:
+        Project project = createProject()
+        SeqType seqType = createSeqType()
+        Map<String, WorkflowVersionSelector> importSelectors = createImportSelectors(project, seqType)
+        WorkflowVersion version = versionOf ? createWorkflowVersion(apiVersion: importSelectors[versionOf].workflowVersion.apiVersion) : null
+
+        when:
+        service.updateImportVersion(project, withSeqType ? seqType : null, importSelectors["FASTQ to CRAM"].workflowVersion.workflow, version)
+
+        then:
+        thrown(AssertionError)
+        importSelectors.values()*.refresh()
+        importSelectors.values()*.deprecationDate == [null, null]
+        WorkflowVersionSelector.findAllByProject(project).size() == 2
+
+        where:
+        condition                                 | versionOf                         | withSeqType
+        "version is null"                         | null                              | true
+        "version belongs to the sibling workflow" | DataInstallationWorkflow.WORKFLOW | true
+        "seqType is null"                         | "FASTQ to CRAM"                   | false
     }
 }

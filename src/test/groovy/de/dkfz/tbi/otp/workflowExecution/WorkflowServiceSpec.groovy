@@ -27,6 +27,8 @@ import spock.lang.Specification
 
 import de.dkfz.tbi.otp.domainFactory.workflowSystem.WorkflowSystemDomainFactory
 import de.dkfz.tbi.otp.utils.exceptions.WorkflowRunDoesNotExistException
+import de.dkfz.tbi.otp.workflow.datainstallation.DataInstallationWorkflow
+import de.dkfz.tbi.otp.workflow.fastqc.BashFastQcWorkflow
 
 class WorkflowServiceSpec extends Specification implements ServiceUnitTest<WorkflowService>, WorkflowSystemDomainFactory, DataTest {
 
@@ -70,5 +72,16 @@ class WorkflowServiceSpec extends Specification implements ServiceUnitTest<Workf
         then:
         WorkflowRunDoesNotExistException e = thrown()
         e.message.contains('WorkflowRun 123 does not exist')
+    }
+
+    void "isFastqImportWorkflow returns #expected for #name"() {
+        expect:
+        service.isFastqImportWorkflow(new Workflow(name: name)) == expected
+
+        where:
+        name                              || expected
+        DataInstallationWorkflow.WORKFLOW || true
+        "FASTQ to CRAM"                   || true
+        BashFastQcWorkflow.WORKFLOW       || false
     }
 }

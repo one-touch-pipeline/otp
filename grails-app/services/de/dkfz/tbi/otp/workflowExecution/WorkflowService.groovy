@@ -34,6 +34,7 @@ import de.dkfz.tbi.otp.project.Project
 import de.dkfz.tbi.otp.utils.CollectionUtils
 import de.dkfz.tbi.otp.utils.exceptions.FileAccessForProjectNotAllowedException
 import de.dkfz.tbi.otp.utils.exceptions.WorkflowRunDoesNotExistException
+import de.dkfz.tbi.otp.workflow.datainstallation.DataInstallationWorkflow
 import de.dkfz.tbi.otp.workflow.fastqc.BashFastQcWorkflow
 import de.dkfz.tbi.otp.workflow.fastqc.WesFastQcWorkflow
 import de.dkfz.tbi.otp.workflowExecution.cluster.ClusterJobHandlingService
@@ -59,6 +60,11 @@ class WorkflowService {
     static final Set<String> FASTQC_WORKFLOWS = [
             BashFastQcWorkflow.WORKFLOW,
             WesFastQcWorkflow.WORKFLOW,
+    ].toSet().asImmutable()
+
+    static final Set<String> FASTQ_IMPORT_WORKFLOWS = [
+            DataInstallationWorkflow.WORKFLOW,
+            "FASTQ to CRAM", // TODO otp-3039: use FastqToCramConstants.WORKFLOW
     ].toSet().asImmutable()
 
     @CompileDynamic
@@ -379,17 +385,15 @@ class WorkflowService {
         return workflow.save(flush: true)
     }
 
-    /**
-     * returns if a given workflow is an alignment workflow
-     */
     boolean isAlignment(Workflow workflow) {
         return otpWorkflowService.lookupOtpWorkflowBean(workflow)?.isAlignment()
     }
 
-    /**
-     * returns if a given workflow is a FastQc workflow
-     */
     boolean isFastqc(Workflow workflow) {
         return workflow.name in FASTQC_WORKFLOWS
+    }
+
+    boolean isFastqImportWorkflow(Workflow workflow) {
+        return workflow.name in FASTQ_IMPORT_WORKFLOWS
     }
 }
