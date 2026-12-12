@@ -83,8 +83,8 @@ class FastqcExecuteWesPipelineJobSpec extends Specification implements DataTest,
                 name: WORKFLOW
         ])
         version = createWorkflowVersion([
-                apiVersion: createWorkflowApiVersion(workflow: workflow),
-                workflowVersion   : '0.1.1',
+                apiVersion     : createWorkflowApiVersion(workflow: workflow),
+                workflowVersion: '0.1.1',
         ])
         run = createWorkflowRun([
                 workflow       : workflow,
@@ -148,7 +148,7 @@ class FastqcExecuteWesPipelineJobSpec extends Specification implements DataTest,
         }
 
         when:
-        Map<Path, Map<String, String>> parameters = job.getRunSpecificParameters(step, baseDir)
+        Map<Path, Map<String, Object>> parameters = job.getRunSpecificParameters(step, baseDir)
 
         then:
         parameters == [

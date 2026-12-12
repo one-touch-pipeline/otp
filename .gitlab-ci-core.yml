@@ -307,16 +307,16 @@ workflow tests:
   parallel:
     matrix:
       - WORKFLOW_TEST_GROUP:
-        - IMPORT
-        - FASTQC
-        - ALIGNMENT
-        - CELL_RANGER
-        - SNV
-        - INDEL
-        - SOPHIA
-        - ACESEQ
+          - IMPORT
+          - FASTQC
+          - ALIGNMENT
+          - CELL_RANGER
+          - SNV
+          - INDEL
+          - SOPHIA
+          - ACESEQ
   services:
-    - name:  registry.gitlab.com/one-touch-pipeline/otp/otp-mocked-cluster:2026-12-10
+    - name: registry.gitlab.com/one-touch-pipeline/otp/otp-mocked-cluster:2026-12-11
       alias: openssh-server
       variables:
         PUID: "1000"

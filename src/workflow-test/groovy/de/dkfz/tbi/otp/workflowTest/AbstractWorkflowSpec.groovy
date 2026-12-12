@@ -848,6 +848,11 @@ abstract class AbstractWorkflowSpec extends Specification implements UserAndRole
     protected void ensureThatFilePermissionsAreCorrect() {
         log.debug("Checking file permissions")
         Path rootPath = remoteFileSystem.getPath(configService.rootPath.toString())
+        // a workflow writing only into its work folder, like the data set import, does not create the project directory
+        if (!Files.exists(rootPath)) {
+            log.debug("Skip checking file permissions, since ${rootPath} was not created")
+            return
+        }
         Files.walk(rootPath).withCloseable { stream ->
             stream.each { Path path ->
                 if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
@@ -994,6 +999,18 @@ abstract class AbstractWorkflowSpec extends Specification implements UserAndRole
                     assert WorkflowRun.findAllByStateNotEqualAndIdInList(WorkflowRun.State.SKIPPED_MISSING_PRECONDITION, newWorkflowRuns*.id).empty
                     assert WorkflowArtefact.findAllByStateNotEqualAndIdInList(WorkflowArtefact.State.SKIPPED, newWorkflowArtefacts*.id).empty
                     assert ClusterJob.count == 0
+                }
+            }
+        },
+
+        /**
+         * All new workflows should be failed. Which job failed and why is checked by the test itself.
+         */
+        FAILED{
+            @Override
+            void check(List<WorkflowRun> newWorkflowRuns, List<WorkflowArtefact> newWorkflowArtefacts) {
+                SessionUtils.withTransaction {
+                    assert WorkflowRun.findAllByStateNotEqualAndIdInList(WorkflowRun.State.FAILED, newWorkflowRuns*.id).empty
                 }
             }
         },

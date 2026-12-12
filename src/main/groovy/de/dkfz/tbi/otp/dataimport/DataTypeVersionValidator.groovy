@@ -21,6 +21,8 @@
  */
 package de.dkfz.tbi.otp.dataimport
 
+import de.dkfz.tbi.otp.utils.validation.OtpPathValidator
+
 /**
  * Rules for the keys of a {@link DataTypeVersion}, used by its constraints.
  */
@@ -35,6 +37,7 @@ class DataTypeVersionValidator {
     static final String MD5SUM_WITHOUT_SINGLE_FILE = "${CODE_PREFIX}md5sum.without.single.file"
     static final String NULL_KEY = "${CODE_PREFIX}null.key"
     static final String DUPLICATE_KEY_NAMES = "${CODE_PREFIX}duplicate.key.names"
+    static final String INVALID_PATH_KEY_NAMES = "${CODE_PREFIX}invalid.path.key.names"
 
     /** orders the names of keys, which are not yet validated and therefore can be null */
     private static final Comparator<String> NULLS_FIRST = Comparator.nullsFirst(Comparator.<String> naturalOrder())
@@ -43,6 +46,8 @@ class DataTypeVersionValidator {
      * Checks the keys against the schema: they must not be null, have to belong to the data type, must have unique names
      * and have to match the properties of the schema with their key types. Further, exactly one key of type PROJECT, at least one of type FILE or DIRECTORY and at most one
      * of type MD5SUM, which requires exactly one of type FILE, are required.
+     * The names of keys of type FILE and DIRECTORY are used as folder names in the work folder of the import, so they have to be
+     * valid path components ({@link OtpPathValidator#isValidPathComponent}, which also excludes "." and "..").
      *
      * The checks are skipped for an invalid schema and true is returned: the invalid schema is already reported on the field
      * rawJsonSchema ({@link DataImportSchemaValidator#validateRowSchema}), and keys can not be checked against it, so a further
@@ -73,6 +78,12 @@ class DataTypeVersionValidator {
         Map<String, KeyType> keyTypesOfSchema = DataImportSchemaValidator.extractKeyTypes(rawJsonSchema)
         if (keyTypesOfKeys != keyTypesOfSchema) {
             return [KEYS_NOT_MATCHING_SCHEMA, keyTypesOfKeys.sort(NULLS_FIRST).toString(), keyTypesOfSchema.sort().toString()]
+        }
+        List<String> invalidPathKeyNames = nonNullKeys.findAll { Key key ->
+            key.keyType in [KeyType.FILE, KeyType.DIRECTORY] && !OtpPathValidator.isValidPathComponent(key.name)
+        }*.name.sort()
+        if (invalidPathKeyNames) {
+            return [INVALID_PATH_KEY_NAMES, invalidPathKeyNames.join(", ")]
         }
         Map<KeyType, Integer> count = nonNullKeys.countBy { it.keyType }
         if (count[KeyType.PROJECT] != 1) {

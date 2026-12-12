@@ -212,11 +212,14 @@ void configureVepForSnvAndIndelLocationSpecific() {
 void configureWorkflowSpecificSettings() {
     String workflowName = "nf-seq-qc"
     List<Workflow> workflowsByName = [CollectionUtils.exactlyOneElement(Workflow.findAllByName(workflowName), "Could not find '${workflowName}'")]
+    String copyCheckName = "nf-copy-check"
+    List<Workflow> copyCheckWorkflows = [CollectionUtils.exactlyOneElement(Workflow.findAllByName(copyCheckName), "Could not find '${copyCheckName}'")]
 
+    // the global WESKIT values of the site, for all WES workflows
     println configSelectorService.create(new CreateCommand([
             selectorName: 'weskit selector',
             type        : SelectorType.GENERIC,
-            workflows   : workflowsByName,
+            workflows   : workflowsByName + copyCheckWorkflows,
             value       : """
                             {
                                 "WESKIT": {
@@ -249,6 +252,33 @@ void configureWorkflowSpecificSettings() {
                             {
                                 "WESKIT": {
                                     "WORKFLOW_CONFIG_URL": "<WORKFLOW_CONFIG_URL>",
+                                }
+                            }
+                          """
+    ]))
+
+    println configSelectorService.create(new CreateCommand([
+            selectorName: 'nf-copy-check Nextflow selector',
+            type        : SelectorType.GENERIC,
+            workflows   : copyCheckWorkflows,
+            value       : """
+                            {
+                                "WESKIT": {
+                                    "WORKFLOW_TYPE_VERSION": "<NF_COPY_CHECK_WORKFLOW_TYPE_VERSION>",
+                                    "PROFILE": "<NF_COPY_CHECK_PROFILE>",
+                                }
+                            }
+                          """
+    ]))
+
+    println configSelectorService.create(new CreateCommand([
+            selectorName: 'nf-copy-check selector',
+            type        : SelectorType.GENERIC,
+            workflows   : copyCheckWorkflows,
+            value       : """
+                            {
+                                "WESKIT": {
+                                    "WORKFLOW_CONFIG_URL": "<NF_COPY_CHECK_WORKFLOW_CONFIG_URL>",
                                 }
                             }
                           """

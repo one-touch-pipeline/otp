@@ -212,6 +212,30 @@ class DataTypeVersionSpec extends Specification implements DataTest, DataImportD
     }
 
     @Unroll
+    void "validate, when a key of type #keyType has the name '#keyName', then it is invalid naming the key"() {
+        given:
+        DataTypeVersion dataTypeVersion = createVersionWithKeys([p: KeyType.PROJECT, (keyName): keyType])
+
+        expect:
+        TestCase.assertValidateError(dataTypeVersion, 'keys', DataTypeVersionValidator.INVALID_PATH_KEY_NAMES, dataTypeVersion.keys)
+        dataTypeVersion.errors.getFieldError('keys').arguments.last() == keyName
+
+        where:
+        keyType           | keyName
+        KeyType.FILE      | '..'
+        KeyType.FILE      | '.'
+        KeyType.FILE      | 'a/b'
+        KeyType.FILE      | 'my file'
+        KeyType.DIRECTORY | '../escape'
+        KeyType.DIRECTORY | 'raw:data'
+    }
+
+    void "validate, when keys of other types have names that are not valid folder names, then it is valid"() {
+        expect:
+        createVersionWithKeys(['the project': KeyType.PROJECT, f: KeyType.FILE, 'sample id': KeyType.DATA, 'md5 sum': KeyType.MD5SUM]).validate()
+    }
+
+    @Unroll
     void "validate, when keys are #keys, then it is valid"() {
         expect:
         createVersionWithKeys(keys).validate()

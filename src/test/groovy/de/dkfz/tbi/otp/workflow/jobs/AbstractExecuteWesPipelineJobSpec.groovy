@@ -22,6 +22,7 @@
 package de.dkfz.tbi.otp.workflow.jobs
 
 import grails.testing.gorm.DataTest
+import groovy.json.JsonSlurper
 import groovy.transform.TupleConstructor
 import io.swagger.client.wes.model.RunId
 import spock.lang.Specification
@@ -63,15 +64,17 @@ class AbstractExecuteWesPipelineJobSpec extends Specification implements DataTes
 
         boolean shouldSend
 
+        Map<String, Object> firstParameter = ["k1": "v1"]
+
         @Override
         WesWorkflowType getWorkflowType() {
             return WesWorkflowType.NEXTFLOW
         }
 
         @Override
-        Map<Path, Map<String, String>> getRunSpecificParameters(WorkflowStep workflowStep, Path path) {
+        Map<Path, Map<String, Object>> getRunSpecificParameters(WorkflowStep workflowStep, Path path) {
             return [
-                    (tempDir.resolve("1")): ["k1": "v1"],
+                    (tempDir.resolve("1")): firstParameter,
                     (tempDir.resolve("2")): ["k2": "v2"],
             ]
         }
@@ -157,5 +160,41 @@ class AbstractExecuteWesPipelineJobSpec extends Specification implements DataTes
 
         then:
         true
+    }
+
+    void "execute, when a parameter contains a list of maps, then send it to Weskit as JSON array"() {
+        given:
+        setupData()
+        List<Map<String, String>> copies = [
+                [source: '/source/file.txt', destination: 'file/file.txt', name: 'file'],
+                [source: '/source/dir', destination: 'directory/dir', name: 'directory'],
+        ]
+        job = new TestAbstractExecuteWesPipelineJob(true, [copies: copies])
+        job.configFragmentService = new ConfigFragmentService()
+        job.mapUtilService = new MapUtilService()
+        job.processingOptionService = new ProcessingOptionService()
+        job.workflowStateChangeService = Mock(WorkflowStateChangeService)
+        job.fileSystemService = Mock(FileSystemService) {
+            _ * getRemoteFileSystem() >> tempDir.getFileSystem()
+        }
+        List<WesWorkflowParameter> sentParameters = []
+        job.weskitAccessService = Mock(WeskitAccessService) {
+            2 * runWorkflow(_) >> { WesWorkflowParameter parameter ->
+                sentParameters << parameter
+                return new RunId().runId("RUN_ID")
+            }
+        }
+        job.workflowRunService = Mock(WorkflowRunService)
+        job.fileService = Mock(FileService)
+        job.logService = Mock(LogService)
+        job.wesRunService = Mock(WesRunService)
+
+        when:
+        job.execute(workflowStep)
+
+        then:
+        // WeskitAccessService sends the parameters as JSON created by toString(4), its private JSON_INDENT_FACTOR
+        Map sentJson = new JsonSlurper().parseText(sentParameters.first().workflowParams.toString(4)) as Map
+        sentJson.copies == copies
     }
 }

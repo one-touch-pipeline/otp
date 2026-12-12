@@ -25,6 +25,7 @@ import groovy.json.JsonOutput
 
 import java.nio.charset.StandardCharsets
 import java.nio.file.*
+import java.security.MessageDigest
 
 int port = 8200
 String basePath = "/ga4gh/wes/v1"
@@ -32,6 +33,9 @@ String basePath = "/ga4gh/wes/v1"
 HttpServer server = HttpServer.create(new InetSocketAddress(port), 0)
 
 def runs = Collections.synchronizedMap([:])
+
+// the failures of the runs, kept apart from the runs, so that the responses keep the WES schema
+def runFailures = Collections.synchronizedMap([:])
 
 def assertWorkflowEngineParameters(def requestJson) {
     assert requestJson.workflow_engine_parameters["max-memory"]
@@ -42,9 +46,9 @@ def assertWorkflowEngineParameters(def requestJson) {
     assert requestJson.workflow_engine_parameters.containsKey("accounting-name")
 }
 
-def assertNfl(def requestJson) {
+def assertNfl(def requestJson, String workflowTypeVersion) {
     assert requestJson.workflow_type == "NFL"
-    assert requestJson.workflow_type_version == "23.10.1"
+    assert requestJson.workflow_type_version == workflowTypeVersion
 }
 
 private String fastqcFileNameWithoutZipSuffixHelper(String fileName) {
@@ -70,7 +74,7 @@ private String fastqcFileNameWithoutZipSuffixHelper(String fileName) {
 
 def handleNqSeqQc(def requestJson) {
     println "  - prepare: nq-seq-qc"
-    assertNfl(requestJson)
+    assertNfl(requestJson, "23.10.1")
 
     assert requestJson.workflow_params.input
     assert requestJson.workflow_params.outputDir
@@ -91,7 +95,96 @@ def handleNqSeqQc(def requestJson) {
     }
 }
 
-def handleFileSystem(def requestJson) {
+String md5Of(Path file) {
+    MessageDigest digest = MessageDigest.getInstance("MD5")
+    file.withInputStream { InputStream input ->
+        byte[] buffer = new byte[8192]
+        int read
+        while ((read = input.read(buffer)) != -1) {
+            digest.update(buffer, 0, read)
+        }
+    }
+    return digest.digest().encodeHex().toString()
+}
+
+/**
+ * Imitates the contract of nf-copy-check, not its internals: the copies, the md5 files in md5sum format next to the
+ * copied files and the report, with the 7 columns of its README.
+ *
+ * @return null on success, or the failure of the run, which the status handler reports as EXECUTOR_ERROR
+ */
+Map handleNfCopyCheck(def requestJson) {
+    println "  - prepare: nf-copy-check"
+    assertNfl(requestJson, "26.04.6")
+
+    assert requestJson.workflow_params.outputDir
+    assert requestJson.workflow_params.copies
+
+    Path outputDir = Path.of(requestJson.workflow_params.outputDir)
+    println "    - outputDir ${outputDir}"
+
+    requestJson.workflow_params.copies.each { Map entry ->
+        assert entry.source: "source missing in ${entry}"
+        assert entry.destination: "destination missing in ${entry}"
+        assert entry.name: "name missing in ${entry}"
+    }
+
+    // like the real workflow, a checksum mismatch fails the run with exit code 3 and installs nothing
+    Map mismatch = requestJson.workflow_params.copies.find { Map entry ->
+        entry.md5 && Files.isRegularFile(Path.of(entry.source)) && entry.md5.toLowerCase() != md5Of(Path.of(entry.source))
+    }
+    if (mismatch) {
+        String stderr = "The source of '${mismatch.name}' does not have the md5 checksum ${mismatch.md5}"
+        println "    - fail: ${stderr}"
+        return [exitCode: 3, stderr: stderr]
+    }
+
+    List<String> reportLines = [["name", "type", "algorithm", "checksum", "source", "destination", "status"].join("\t")]
+    requestJson.workflow_params.copies.each { Map entry ->
+
+        Path source = Path.of(entry.source)
+        Path destination = outputDir.resolve(entry.destination)
+        Files.createDirectories(destination.parent)
+        println "    - copy ${source} to ${destination}"
+
+        String type
+        String checksum
+        if (Files.isDirectory(source)) {
+            type = "directory"
+            List<String> manifest = []
+            Files.walk(source).withCloseable { stream ->
+                stream.forEach { Path path ->
+                    Path target = destination.resolve(source.relativize(path).toString())
+                    if (Files.isDirectory(path)) {
+                        Files.createDirectories(target)
+                    } else {
+                        Files.copy(path, target)
+                        manifest << "${source.relativize(path)}  ${md5Of(path)}".toString()
+                    }
+                }
+            }
+            checksum = MessageDigest.getInstance("MD5").digest(manifest.sort().join("\n").getBytes(StandardCharsets.UTF_8))
+                    .encodeHex().toString()
+        } else {
+            type = "file"
+            Files.copy(source, destination)
+            checksum = md5Of(destination)
+            Path md5File = destination.resolveSibling("${destination.fileName}.md5")
+            Files.writeString(md5File, "${checksum}  ${destination.fileName}\n")
+        }
+        reportLines << [entry.name, type, "md5", checksum, source, destination, "verified"].join("\t")
+    }
+
+    Path report = outputDir.resolve("copy-check-report.tsv")
+    println "    - create ${report}"
+    Files.writeString(report, reportLines.join("\n") + "\n")
+    return null
+}
+
+/**
+ * @return null on success, or the failure of the run, which the status handler reports as EXECUTOR_ERROR
+ */
+Map handleFileSystem(def requestJson) {
     println "    - requestJson: ${requestJson}"
     assert requestJson.tags?.run_dir: "run_dir missed"
     assert requestJson.workflow_url
@@ -100,7 +193,9 @@ def handleFileSystem(def requestJson) {
     switch (requestJson.workflow_url) {
         case "nf-seq-qc_1.2.2/main.nf":
             handleNqSeqQc(requestJson)
-            break
+            return null
+        case "nf-copy-check_1.0.0/main.nf":
+            return handleNfCopyCheck(requestJson)
         default:
             println "Unknown workflow or workflow version: ${requestJson.workflow_url}"
             throw new RuntimeException("Unknown workflow or workflow version: ${requestJson.workflow_url}")
@@ -222,7 +317,10 @@ server.createContext("${basePath}/runs", { exchange ->
                     task_logs: [],
                     outputs  : [:]
             ]
-            handleFileSystem(requestJson)
+            Map failure = handleFileSystem(requestJson)
+            if (failure) {
+                runFailures[runId] = failure
+            }
             writeJsonResponse(exchange, 200, [run_id: runId])
         } else {
             writeEmptyResponse(exchange, 405)
@@ -253,9 +351,17 @@ server.createContext("${basePath}/runs/", { exchange ->
                     run.run_log.stdout = "Workflow is running..."
                     run.run_log.start_time = new Date().format("yyyy-MM-dd'T'HH:mm:ssXXX")
                 } else if (run.state == "RUNNING") {
-                    run.state = "COMPLETE"
-                    run.run_log.stdout = "Workflow completed successfully."
-                    run.run_log.exit_code = 0
+                    Map failure = runFailures[runId]
+                    if (failure) {
+                        run.state = "EXECUTOR_ERROR"
+                        run.run_log.stdout = "Workflow failed."
+                        run.run_log.stderr = failure.stderr
+                        run.run_log.exit_code = failure.exitCode
+                    } else {
+                        run.state = "COMPLETE"
+                        run.run_log.stdout = "Workflow completed successfully."
+                        run.run_log.exit_code = 0
+                    }
                     run.run_log.end_time = new Date().format("yyyy-MM-dd'T'HH:mm:ssXXX")
                 }
             } else if (subPath == "/cancel" && method == 'POST') {

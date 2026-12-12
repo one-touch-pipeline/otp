@@ -36,6 +36,7 @@ case "$group" in
         tests=(
             'de.dkfz.tbi.otp.workflowTest.dataInstallation.*'
             'de.dkfz.tbi.otp.workflowTest.bamImport.*'
+            'de.dkfz.tbi.otp.workflowTest.dataSetImport.*'
         )
         ;;
     FASTQC)

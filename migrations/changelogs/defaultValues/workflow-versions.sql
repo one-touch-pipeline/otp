@@ -230,3 +230,10 @@ VALUES (NEXTVAL('hibernate_sequence'), 0,
            AND wav.identifier = 1),
         'yapsa-devel/b765fa8', NOW(), NOW())
 ON CONFLICT DO NOTHING;
+
+-- nf-copy-check
+INSERT INTO workflow_version(id, version, api_version_id, workflow_version, date_created, last_updated)
+VALUES (NEXTVAL('hibernate_sequence'), 0,
+        (SELECT id FROM workflow_api_version wav WHERE wav.workflow_id = (SELECT id FROM workflow WHERE name = 'nf-copy-check') AND wav.identifier = 1),
+        '1.0.0', NOW(), NOW())
+ON CONFLICT DO NOTHING;

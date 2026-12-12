@@ -56,6 +56,11 @@ class DataSetSpec extends Specification implements DataTest, DataImportDomainFac
         createDataSet([:], false).validate()
     }
 
+    void "getContainedSeqTracks, when called, then it returns an empty set"() {
+        expect:
+        createDataSet([:], false).containedSeqTracks == [] as Set
+    }
+
     @Unroll
     void "validate, when #property is null, then it is invalid"() {
         expect:
@@ -74,13 +79,13 @@ class DataSetSpec extends Specification implements DataTest, DataImportDomainFac
         TestCase.assertAtLeastExpectedValidateError(dataSet, 'rawJsonData', code, data)
 
         where:
-        name                     | data                                                || code
-        'no json'                | '{"project": '                                      || DataImportSchemaValidator.INVALID_JSON
-        'no object'              | '["project", "/file"]'                              || DataImportSchemaValidator.NO_OBJECT
-        'missing a required key' | '{"project": "project"}'                            || DataImportSchemaValidator.NOT_MATCHING_SCHEMA
-        'of a wrong type'        | '{"project": "project", "file": 5}'                 || DataImportSchemaValidator.NOT_MATCHING_SCHEMA
-        'violating a pattern'    | '{"project": "p", "file": "/f", "md5": "invalid"}'  || DataImportSchemaValidator.NOT_MATCHING_SCHEMA
-        'with a duplicate key'   | '{"project": "p", "file": "../f", "file": "/f"}'    || DataImportSchemaValidator.INVALID_JSON
+        name                     | data                                               || code
+        'no json'                | '{"project": '                                     || DataImportSchemaValidator.INVALID_JSON
+        'no object'              | '["project", "/file"]'                             || DataImportSchemaValidator.NO_OBJECT
+        'missing a required key' | '{"project": "project"}'                           || DataImportSchemaValidator.NOT_MATCHING_SCHEMA
+        'of a wrong type'        | '{"project": "project", "file": 5}'                || DataImportSchemaValidator.NOT_MATCHING_SCHEMA
+        'violating a pattern'    | '{"project": "p", "file": "/f", "md5": "invalid"}' || DataImportSchemaValidator.NOT_MATCHING_SCHEMA
+        'with a duplicate key'   | '{"project": "p", "file": "../f", "file": "/f"}'   || DataImportSchemaValidator.INVALID_JSON
     }
 
     @Unroll
@@ -95,13 +100,13 @@ class DataSetSpec extends Specification implements DataTest, DataImportDomainFac
         dataSet.errors.getFieldError('rawJsonData')?.code == code
 
         where:
-        name                | dataTypeVersion                                                       | data          || code
-        'missing'           | { null }                                                              | '{"a": '      || DataImportSchemaValidator.INVALID_JSON
-        'missing'           | { null }                                                              | '[1]'         || DataImportSchemaValidator.NO_OBJECT
-        'missing'           | { null }                                                              | '{"a": 1}'    || null
-        'of invalid schema' | { createDataTypeVersion([rawJsonSchema: '{"type": "array"}'], false) } | '{"a": '      || DataImportSchemaValidator.INVALID_JSON
-        'of invalid schema' | { createDataTypeVersion([rawJsonSchema: '{"type": "array"}'], false) } | '[1]'         || DataImportSchemaValidator.NO_OBJECT
-        'of invalid schema' | { createDataTypeVersion([rawJsonSchema: '{"type": "array"}'], false) } | '{"a": 1}'    || null
+        name                | dataTypeVersion                                                        | data       || code
+        'missing'           | { null }                                                               | '{"a": '   || DataImportSchemaValidator.INVALID_JSON
+        'missing'           | { null }                                                               | '[1]'      || DataImportSchemaValidator.NO_OBJECT
+        'missing'           | { null }                                                               | '{"a": 1}' || null
+        'of invalid schema' | { createDataTypeVersion([rawJsonSchema: '{"type": "array"}'], false) } | '{"a": '   || DataImportSchemaValidator.INVALID_JSON
+        'of invalid schema' | { createDataTypeVersion([rawJsonSchema: '{"type": "array"}'], false) } | '[1]'      || DataImportSchemaValidator.NO_OBJECT
+        'of invalid schema' | { createDataTypeVersion([rawJsonSchema: '{"type": "array"}'], false) } | '{"a": 1}' || null
     }
 
     void "validate, when data does not match the schema at several locations, then there is one error for each location"() {
@@ -182,11 +187,11 @@ class DataSetSpec extends Specification implements DataTest, DataImportDomainFac
         createDataSet([dataTypeVersion: dataTypeVersion, rawJsonData: """{"project": "p", "file": "/valid/file"${dir}}"""], false).validate()
 
         where:
-        name             | dir
-        'missing'        | ''
-        'null'           | ', "dir": null'
-        'absolute path'  | ', "dir": "/valid/dir"'
-        'dots in names'  | ', "dir": "/.hidden/..dir/a..b/file.txt."'
+        name            | dir
+        'missing'       | ''
+        'null'          | ', "dir": null'
+        'absolute path' | ', "dir": "/valid/dir"'
+        'dots in names' | ', "dir": "/.hidden/..dir/a..b/file.txt."'
     }
 
     @Unroll

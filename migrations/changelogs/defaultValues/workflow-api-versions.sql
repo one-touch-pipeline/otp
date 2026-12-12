@@ -83,3 +83,8 @@ ON CONFLICT DO NOTHING;
 INSERT INTO workflow_api_version(id, date_created, last_updated, version, workflow_id, identifier)
 VALUES (NEXTVAL('hibernate_sequence'), NOW(), NOW(), 0, (SELECT id FROM workflow WHERE name = 'runYapsa (mutational signature analysis)'), 1)
 ON CONFLICT DO NOTHING;
+
+--nf-copy-check
+INSERT INTO workflow_api_version(id, date_created, last_updated, version, workflow_id, identifier)
+VALUES (NEXTVAL('hibernate_sequence'), NOW(), NOW(), 0, (SELECT id FROM workflow WHERE name = 'nf-copy-check'), 1)
+ON CONFLICT DO NOTHING;

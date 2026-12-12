@@ -50,14 +50,14 @@ class FastqcExecuteWesPipelineJob extends AbstractExecuteWesPipelineJob implemen
     // false positives for UnsafeImplementationAsMap & UnnecessaryCast
     @SuppressWarnings(["UnsafeImplementationAsMap", "UnnecessaryCast"])
     @Override
-    Map<Path, Map<String, String>> getRunSpecificParameters(WorkflowStep workflowStep, Path basePath) {
+    Map<Path, Map<String, Object>> getRunSpecificParameters(WorkflowStep workflowStep, Path basePath) {
         List<FastqcProcessedFile> fastqcProcessedFiles = getFastqcProcessedFiles(workflowStep)
         return [
                 (basePath): [
                         input    : fastqcProcessedFiles.collect { rawSequenceDataViewFileService.getFilePath(it.sequenceFile) }.join(','),
                         outputDir: basePath.toString(),
                 ],
-        ] as Map<Path, Map<String, String>>
+        ] as Map<Path, Map<String, Object>>
     }
 
     @Override

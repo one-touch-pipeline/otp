@@ -32,4 +32,5 @@ enum ArtefactType {
     SOPHIA,
     ACESEQ,
     RUN_YAPSA,
+    DATA_SET,
 }

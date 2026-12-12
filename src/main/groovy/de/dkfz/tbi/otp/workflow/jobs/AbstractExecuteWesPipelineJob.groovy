@@ -22,6 +22,7 @@
 package de.dkfz.tbi.otp.workflow.jobs
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import groovy.json.JsonOutput
 import groovy.util.logging.Slf4j
 import io.swagger.client.wes.model.RunId
 import org.grails.web.json.JSONObject
@@ -75,7 +76,7 @@ abstract class AbstractExecuteWesPipelineJob extends AbstractExecutePipelineJob 
      * @param Path path of the base directory
      * @return a map of map entries, each map entry has a key for the base path ana a value for the parameters
      */
-    abstract Map<Path, Map<String, String>> getRunSpecificParameters(WorkflowStep workflowStep, Path basePath)
+    abstract Map<Path, Map<String, Object>> getRunSpecificParameters(WorkflowStep workflowStep, Path basePath)
 
     /**
      * Check if an Weskit run should be triggered, in most case it should return true
@@ -103,10 +104,10 @@ abstract class AbstractExecuteWesPipelineJob extends AbstractExecutePipelineJob 
 
             ObjectMapper mapper = new ObjectMapper()
 
-            Map<Path, Map<String, String>> parameters = getRunSpecificParameters(workflowStep, basePath)
+            Map<Path, Map<String, Object>> parameters = getRunSpecificParameters(workflowStep, basePath)
             logService.addSimpleLogEntry(workflowStep, "Create ${parameters.size()} weskit calls")
             String unixGroup = workflowStep.workflowRun.project.unixGroup
-            parameters.each { Path path, Map<String, String> parameter ->
+            parameters.each { Path path, Map<String, Object> parameter ->
                 // define directory to store its output
                 fileService.createDirectoryRecursivelyAndSetPermissions(path, unixGroup)
 
@@ -115,7 +116,9 @@ abstract class AbstractExecuteWesPipelineJob extends AbstractExecutePipelineJob 
                 String workflowUrl = config[WeskitCheckFragmentKeysJob.WESKIT][WeskitCheckFragmentKeysJob.WORKFLOW_CONFIG_URL]
                 String workflowTypeVersion = config[WeskitCheckFragmentKeysJob.WESKIT][WeskitCheckFragmentKeysJob.WORKFLOW_TYPE_VERSION]
 
-                JSONObject mergedParameter = mapUtilService.mergeSortedMaps([config, parameter]) as JSONObject
+                // parsed from JSON, so that nested lists and maps become JSONArray and JSONObject:
+                // JSONObject.toString(int), used to send the parameters, would write any other list or map as a quoted string
+                JSONObject mergedParameter = new JSONObject(JsonOutput.toJson(mapUtilService.mergeSortedMaps([config, parameter])))
 
                 WesWorkflowEngineParameter engineParameter = createWesWorkflowEngineParameter(
                         workflowStep,

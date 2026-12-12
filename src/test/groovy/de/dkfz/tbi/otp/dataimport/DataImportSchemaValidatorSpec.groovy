@@ -329,11 +329,11 @@ class DataImportSchemaValidatorSpec extends Specification {
     void "findKeysWithoutAbsolutePath, when values are not absolute paths, then return the sorted key names"() {
         given:
         String row = '''{"b": "relative", "a": 5, "ok": "/abs/path", "missing": null, "c": "/with/../dots", "d": "/with/./dot",
-            "e": "/ends/with/..", "f": "/ends/with/.", "dots": "/.hidden/..dir/a..b/file.txt."}'''
+            "e": "/ends/with/..", "f": "/ends/with/.", "dots": "/.hidden/..dir/a..b/file.txt.", "empty": ""}'''
 
         expect:
-        DataImportSchemaValidator.findKeysWithoutAbsolutePath(row, ['b', 'a', 'ok', 'missing', 'notInRow', 'c', 'd', 'e', 'f', 'dots']) ==
-                ['a', 'b', 'c', 'd', 'e', 'f']
+        DataImportSchemaValidator.findKeysWithoutAbsolutePath(row, ['b', 'a', 'ok', 'missing', 'notInRow', 'c', 'd', 'e', 'f', 'dots', 'empty']) ==
+                ['a', 'b', 'c', 'd', 'e', 'empty', 'f']
     }
 
     void "findKeysWithInvalidMd5sum, when values are not valid md5sums, then return the sorted key names"() {

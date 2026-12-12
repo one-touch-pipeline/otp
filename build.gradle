@@ -452,6 +452,11 @@ configurations {
         extendsFrom developmentOnly
     }
 
+    // like test, the workflow tests resolve the dependencies of main together with their own. Otherwise the BOMs of
+    // their test dependencies pull older versions (e.g. jackson 2.13.5), which come first on the classpath.
+    workflowTestImplementation.extendsFrom implementation
+    workflowTestRuntimeOnly.extendsFrom runtimeOnly
+
     all {
         exclude group: 'com.fasterxml.jackson.datatype', module: 'jackson-datatype-jsr310:2.13.5'
         exclude group: 'com.fasterxml.jackson.core', module: 'jackson-core:2.13.5'
