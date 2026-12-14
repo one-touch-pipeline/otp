@@ -54,7 +54,8 @@ class JsonValidationError {
      * @param errors the errors of the domain object, as given to a custom validator with three parameters
      * @param objectName the property name of the domain class, e.g. "dataSet"
      * @param field the name of the validated property, e.g. "rawJsonData"
-     * @param rejectedValue the value of the validated property, stored as rejected value in each {@link FieldError}
+     * @param rejectedValue the value of the validated property, stored as rejected value in each {@link FieldError},
+     * or null for a large value with possibly many errors, since the message of a ValidationException contains it for each error
      */
     static void rejectAll(List<JsonValidationError> jsonErrors, Errors errors, String objectName, String field, Object rejectedValue) {
         jsonErrors.each { JsonValidationError error ->

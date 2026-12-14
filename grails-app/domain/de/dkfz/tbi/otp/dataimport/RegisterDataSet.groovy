@@ -28,11 +28,15 @@ import org.springframework.validation.Errors
 import de.dkfz.tbi.otp.project.Project
 import de.dkfz.tbi.otp.tracking.Ticket
 import de.dkfz.tbi.otp.utils.Entity
+import de.dkfz.tbi.otp.utils.validation.ImmutablePropertyValidator
 import de.dkfz.tbi.otp.workflow.WorkflowCreateState
 import de.dkfz.tbi.otp.workflowExecution.ProcessingPriority
 
 /**
  * A received import request of a {@link DataTypeVersion}, waiting to be registered as {@link DataSet}s.
+ *
+ * All properties except the {@link #state} are fixed after the creation, since the import request has to match the ticket, the data
+ * type version, and the projects.
  */
 @ManagedEntity
 @ToString(includeNames = true, includePackage = false, excludes = ['rawJsonData'])
@@ -47,7 +51,10 @@ class RegisterDataSet implements Entity {
     /** the projects referenced by the import request */
     Set<Project> projects
 
-    /** the import request as JSON, only checked to be valid JSON */
+    /**
+     * the import request as JSON, matching the request schema of the {@link #dataTypeVersion} and the number of the {@link #ticket}
+     * ({@link RegisterDataSetValidator#validateRawJsonData})
+     */
     String rawJsonData
 
     WorkflowCreateState state = WorkflowCreateState.WAITING
@@ -57,17 +64,41 @@ class RegisterDataSet implements Entity {
     ]
 
     static Closure constraints = {
-        projects nullable: false, minSize: 1
+        ticket validator: ImmutablePropertyValidator.validator('ticket')
+        dataTypeVersion validator: ImmutablePropertyValidator.validator('dataTypeVersion')
+        priority validator: ImmutablePropertyValidator.validator('priority')
+        projects nullable: false, minSize: 1, validator: ImmutablePropertyValidator.validator('projects')
         rawJsonData validator: { String val, RegisterDataSet obj, Errors errors ->
-            JsonValidationError.rejectAll(DataImportSchemaValidator.validateJson(val), errors, 'registerDataSet', 'rawJsonData', val)
+            // no rejected value: it would add the complete request to each error, of which there can be several for each row
+            if (ImmutablePropertyValidator.isChanged(obj, 'rawJsonData')) {
+                JsonValidationError.rejectAll(
+                        [new JsonValidationError(ImmutablePropertyValidator.CHANGED, DataImportSchemaValidator.ROOT, null)],
+                        errors,
+                        'registerDataSet',
+                        'rawJsonData',
+                        null
+                )
+                return
+            }
+            JsonValidationError.rejectAll(
+                    RegisterDataSetValidator.validateRawJsonData(val, obj.dataTypeVersion, obj.ticket),
+                    errors,
+                    'registerDataSet',
+                    'rawJsonData',
+                    null
+            )
         }
     }
 
+    /**
+     * The changes of the fixed properties are rejected by the validation and, for the columns, also not written to the database.
+     * Hibernate ignores "updatable: false" for the collection projects, therefore their changes are only rejected by the validation.
+     */
     static Closure mapping = {
-        rawJsonData type: 'text'
-        ticket index: 'register_data_set_ticket_idx'
-        dataTypeVersion index: 'register_data_set_data_type_version_idx'
-        priority index: 'register_data_set_priority_idx'
+        rawJsonData type: 'text', updatable: false
+        ticket index: 'register_data_set_ticket_idx', updatable: false
+        dataTypeVersion index: 'register_data_set_data_type_version_idx', updatable: false
+        priority index: 'register_data_set_priority_idx', updatable: false
         state index: 'register_data_set_state_idx'
     }
 }

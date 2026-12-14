@@ -117,6 +117,7 @@ class DataTypeVersionSpec extends Specification implements DataTest, DataImportD
         'no properties'    | '{"type": "object"}'                                                           || DataImportSchemaValidator.NO_PROPERTIES
         'no key type'      | '{"type": "object", "properties": {"p": {"type": "string"}}}'                  || DataImportSchemaValidator.INVALID_KEY_TYPE
         'not required'     | '{"type": "object", "properties": {"p": {"otpKeyType": "PROJECT"}}}'           || DataImportSchemaValidator.PROJECT_NOT_REQUIRED
+        'relative $id'     | '{"$id": "x", "type": "object", "properties": {"p": {"otpKeyType": "PROJECT"}}}' || DataImportSchemaValidator.RELATIVE_ID
     }
 
     void "validate, when a key belongs to another data type, then it is invalid"() {

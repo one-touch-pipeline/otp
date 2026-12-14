@@ -26,31 +26,17 @@ package de.dkfz.tbi.otp.dataimport
  */
 class DataSetValidator {
 
-    static final String NO_ABSOLUTE_PATH = "${DataImportSchemaValidator.CODE_PREFIX}no.absolute.path"
-    static final String INVALID_MD5SUM = "${DataImportSchemaValidator.CODE_PREFIX}invalid.md5sum"
-
     /**
      * Checks the data against the row schema, verifying that the values of the keys of type FILE and DIRECTORY are absolute paths
      * without the path components "." and "..", and that the values of the keys of type MD5SUM are valid md5sums.
      * If the data type version or its schema are missing or invalid, only the check for a JSON object will be done.
      *
-     * @return one error for each location with an error, or an empty list if the data are valid
+     * @return the validation errors, or an empty list if the data is valid
      */
     static List<JsonValidationError> validateRawJsonData(String rawJsonData, DataTypeVersion dataTypeVersion) {
         if (!dataTypeVersion || !DataImportSchemaValidator.isValidRowSchema(dataTypeVersion.rawJsonSchema)) {
             return DataImportSchemaValidator.validateJsonObject(rawJsonData)
         }
-        List<JsonValidationError> errors = DataImportSchemaValidator.validateRow(rawJsonData, dataTypeVersion.rawJsonSchema)
-        if (errors) {
-            return errors
-        }
-        Collection<Key> keys = dataTypeVersion.keys ?: []
-        List<String> pathKeys = keys.findAll { it.keyType in [KeyType.FILE, KeyType.DIRECTORY] }*.name
-        List<String> md5sumKeys = keys.findAll { it.keyType == KeyType.MD5SUM }*.name
-        return DataImportSchemaValidator.findKeysWithoutAbsolutePath(rawJsonData, pathKeys).collect { String keyName ->
-            new JsonValidationError(NO_ABSOLUTE_PATH, DataImportSchemaValidator.location(keyName), null)
-        } + DataImportSchemaValidator.findKeysWithInvalidMd5sum(rawJsonData, md5sumKeys).collect { String keyName ->
-            new JsonValidationError(INVALID_MD5SUM, DataImportSchemaValidator.location(keyName), null)
-        }
+        return DataImportSchemaValidator.validateRow(rawJsonData, dataTypeVersion.rawJsonSchema)
     }
 }

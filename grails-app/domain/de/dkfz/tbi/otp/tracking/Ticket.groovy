@@ -150,7 +150,7 @@ class Ticket implements Commentable, Entity {
     }
 
     static String ticketNumberConstraint(String val) {
-        return val =~ /^[0-9]+$/ ? null : "does not match the required pattern"
+        return val ==~ /[0-9]+/ ? null : "does not match the required pattern"
     }
 
     @Override

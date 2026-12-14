@@ -24,6 +24,7 @@ package de.dkfz.tbi.otp.tracking
 import grails.testing.gorm.DataTest
 import grails.validation.ValidationException
 import spock.lang.Specification
+import spock.lang.Unroll
 
 import de.dkfz.tbi.otp.ngsdata.*
 
@@ -60,6 +61,26 @@ class TicketSpec extends Specification implements DataTest {
         then:
         ValidationException ex = thrown()
         ex.message.contains("does not match the required pattern")
+    }
+
+    @Unroll
+    void "ticketNumberConstraint, when value is '#value', then it is #description"() {
+        expect:
+        (Ticket.ticketNumberConstraint(value) == null) == valid
+
+        where:
+        value       || valid
+        '12345'     || true
+        '0012345'   || true
+        '12345\n'   || false
+        '\n12345'   || false
+        '123\n45'   || false
+        ' 12345'    || false
+        '123a'      || false
+        ''          || false
+        null        || false
+
+        description = valid ? 'valid' : 'invalid'
     }
 
     void 'test creation, duplicate String'() {

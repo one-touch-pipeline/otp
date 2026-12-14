@@ -137,7 +137,7 @@ class DataSetSpec extends Specification implements DataTest, DataImportDomainFac
 
         then:
         List<FieldError> errors = dataSet.errors.getFieldErrors('rawJsonData')
-        errors*.code == [DataSetValidator.NO_ABSOLUTE_PATH, DataSetValidator.NO_ABSOLUTE_PATH]
+        errors*.code == [DataImportSchemaValidator.NO_ABSOLUTE_PATH, DataImportSchemaValidator.NO_ABSOLUTE_PATH]
         errors*.arguments*.getAt(0) == ['#/dir', '#/file']
     }
 
@@ -169,7 +169,7 @@ class DataSetSpec extends Specification implements DataTest, DataImportDomainFac
         String data = """{"project": "p", "file": "/valid/file", "dir": ${path}}"""
 
         expect:
-        TestCase.assertValidateError(createDataSet([dataTypeVersion: dataTypeVersion, rawJsonData: data], false), 'rawJsonData', DataSetValidator.NO_ABSOLUTE_PATH, data)
+        TestCase.assertValidateError(createDataSet([dataTypeVersion: dataTypeVersion, rawJsonData: data], false), 'rawJsonData', DataImportSchemaValidator.NO_ABSOLUTE_PATH, data)
 
         where:
         path << ['"relative/dir"', '"/with/../dots"', '"/with/./dot"', '"/ends/with/.."', '"/ends/with/."', '"/.."', '""', '5', '["/a"]']
@@ -201,7 +201,7 @@ class DataSetSpec extends Specification implements DataTest, DataImportDomainFac
         String data = """{"project": "p", "file": "/valid/file", "md5": ${md5}}"""
 
         expect:
-        TestCase.assertValidateError(createDataSet([dataTypeVersion: dataTypeVersion, rawJsonData: data], false), 'rawJsonData', DataSetValidator.INVALID_MD5SUM, data)
+        TestCase.assertValidateError(createDataSet([dataTypeVersion: dataTypeVersion, rawJsonData: data], false), 'rawJsonData', DataImportSchemaValidator.INVALID_MD5SUM, data)
 
         where:
         md5 << ['"0123456789abcdef"', '"0123456789ABCDEF0123456789ABCDEF"', '"0123456789abcdef0123456789abcdeg"', '""', '5', '["0123456789abcdef0123456789abcdef"]']
@@ -232,7 +232,7 @@ class DataSetSpec extends Specification implements DataTest, DataImportDomainFac
 
         then:
         List<FieldError> errors = dataSet.errors.getFieldErrors('rawJsonData')
-        errors*.code == [DataSetValidator.NO_ABSOLUTE_PATH, DataSetValidator.INVALID_MD5SUM]
+        errors*.code == [DataImportSchemaValidator.NO_ABSOLUTE_PATH, DataImportSchemaValidator.INVALID_MD5SUM]
         errors*.arguments*.getAt(0) == ['#/file', '#/md5']
     }
 }

@@ -21,6 +21,8 @@
  */
 package de.dkfz.tbi.otp.domainFactory.dataimport
 
+import groovy.json.JsonOutput
+
 import de.dkfz.tbi.otp.dataimport.DataImportSchemaValidator
 import de.dkfz.tbi.otp.dataimport.DataSet
 import de.dkfz.tbi.otp.dataimport.DataType
@@ -30,6 +32,7 @@ import de.dkfz.tbi.otp.dataimport.KeyType
 import de.dkfz.tbi.otp.dataimport.RegisterDataSet
 import de.dkfz.tbi.otp.domainFactory.DomainFactoryCore
 import de.dkfz.tbi.otp.project.Project
+import de.dkfz.tbi.otp.tracking.Ticket
 
 trait DataImportDomainFactory implements DomainFactoryCore {
 
@@ -89,13 +92,34 @@ trait DataImportDomainFactory implements DomainFactoryCore {
         ], properties, saveAndValidate)
     }
 
+    /**
+     * Creates a register data set. The envelope of its default request matches the given or created ticket and data type version,
+     * but the row is always the same (see {@link #createImportRequest}). So for a version with a row schema not accepting this row,
+     * rawJsonData has to be given as well.
+     */
     RegisterDataSet createRegisterDataSet(Map properties = [:], boolean saveAndValidate = true) {
+        Ticket ticket = properties.containsKey('ticket') ? properties.ticket as Ticket : createTicket()
+        DataTypeVersion dataTypeVersion = properties.containsKey('dataTypeVersion') ? properties.dataTypeVersion as DataTypeVersion :
+                createDataTypeVersion()
         return createDomainObject(RegisterDataSet, [
-                ticket         : { createTicket() },
-                dataTypeVersion: { createDataTypeVersion() },
+                ticket         : ticket,
+                dataTypeVersion: dataTypeVersion,
                 priority       : { createProcessingPriority() },
                 projects       : { [createProject()] as Set<Project> },
-                rawJsonData    : { '{"rows": [{"project": "project", "file": "/path/to/file.txt"}]}' },
+                rawJsonData    : { createImportRequest(dataTypeVersion, ticket) },
         ], properties, saveAndValidate)
+    }
+
+    /**
+     * @return an import request whose envelope matches the data type version and the ticket if given, with one fixed row valid for
+     * {@link #ROW_SCHEMA}
+     */
+    String createImportRequest(DataTypeVersion dataTypeVersion, Ticket ticket) {
+        return JsonOutput.toJson([
+                dataType    : dataTypeVersion?.dataType?.name ?: 'dataType',
+                version     : dataTypeVersion?.dataTypeVersion ?: 1,
+                ticketNumber: ticket ? new BigInteger(ticket.ticketNumber) : 1,
+                rows        : [[project: 'project', file: '/path/to/file.txt']],
+        ])
     }
 }
