@@ -384,6 +384,14 @@ class ProcessingOption implements Entity {
         ),
 
         // email
+        ORGANISATION_NAME(
+                "Name of the organisation, used in user-facing messages",
+                Necessity.OPTIONAL, "", TypeValidators.SINGLE_LINE_TEXT_OPTIONAL
+        ),
+        IT_CORE_FACILITY(
+                "Name of the IT core facility, used in user-facing messages",
+                Necessity.OPTIONAL, "", TypeValidators.SINGLE_LINE_TEXT_OPTIONAL
+        ),
         EMAIL_CLUSTER_ADMINISTRATION(
                 "Email address of the entity managing the cluster",
                 Necessity.REQUIRED, null, TypeValidators.MAIL

@@ -23,6 +23,7 @@ package de.dkfz.tbi.otp.cron
 
 import grails.gorm.transactions.Rollback
 import grails.testing.mixin.integration.Integration
+import grails.web.mapping.LinkGenerator
 import org.grails.spring.context.support.PluginAwareResourceBundleMessageSource
 import spock.lang.Specification
 import spock.lang.Unroll
@@ -95,6 +96,7 @@ class CheckFileAccessInconsistenciesForUsersWithProjectRoleJobIntegrationSpec ex
 
         CheckFileAccessInconsistenciesForUsersWithProjectRoleJob job = new CheckFileAccessInconsistenciesForUsersWithProjectRoleJob([
                 processingOptionService: new ProcessingOptionService(),
+                linkGenerator          : Stub(LinkGenerator),
                 identityProvider       : Mock(IdentityProvider) {
                     1 * getIdpUserDetailsByUserList(_) >> [idpUserDetails,]
                     1 * isUserDeactivated(_) >> ldapDisabled
@@ -233,6 +235,10 @@ class CheckFileAccessInconsistenciesForUsersWithProjectRoleJobIntegrationSpec ex
 
         CheckFileAccessInconsistenciesForUsersWithProjectRoleJob job = new CheckFileAccessInconsistenciesForUsersWithProjectRoleJob([
                 processingOptionService: new ProcessingOptionService(),
+                linkGenerator          : Mock(LinkGenerator) {
+                    1 * link([controller: 'projectUser', action: 'index', absolute: true, params: [project: project.name]]) >>
+                            'https://otp.example/projectUser/index'
+                },
                 identityProvider       : Mock(IdentityProvider) {
                     1 * getIdpUserDetailsByUserList(_) >> [idpUserDetails,]
                     1 * isUserDeactivated(_) >> false
@@ -241,7 +247,7 @@ class CheckFileAccessInconsistenciesForUsersWithProjectRoleJobIntegrationSpec ex
                 mailHelperService      : Mock(MailHelperService) {
                     1 * saveMail(
                             "File access for project ${project.name} removed",
-                            "File access for project ${project.name} removed",
+                            'Restore access at https://otp.example/projectUser/index',
                             [user.email],
                     )
                 },
@@ -249,7 +255,7 @@ class CheckFileAccessInconsistenciesForUsersWithProjectRoleJobIntegrationSpec ex
                 messageSourceService   : new MessageSourceService(
                         messageSource: Mock(PluginAwareResourceBundleMessageSource) {
                             _ * getMessageInternal("projectUser.notification.fileAccessChange.subject.removed", [], _) >> "File access for project ${project.name} removed"
-                            _ * getMessageInternal("projectUser.notification.fileAccessChange.body.removed.cron", [], _) >> "File access for project ${project.name} removed"
+                            _ * getMessageInternal("projectUser.notification.fileAccessChange.body.removed.cron", [], _) >> 'Restore access at ${projectUserLink}' /* codenarc-disable-line GStringExpressionWithinString */
                         }
                 ),
                 systemUserService      : Mock(SystemUserService) {

@@ -21,11 +21,13 @@
  */
 package de.dkfz.tbi.otp.cron
 
+import grails.web.mapping.LinkGenerator
 import groovy.transform.CompileDynamic
 import groovy.util.logging.Slf4j
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Component
 
+import de.dkfz.tbi.otp.ProjectSelectionService
 import de.dkfz.tbi.otp.dataprocessing.ProcessingOption
 import de.dkfz.tbi.otp.ngsdata.UserProjectRole
 import de.dkfz.tbi.otp.ngsdata.UserProjectRoleService
@@ -70,6 +72,9 @@ class CheckFileAccessInconsistenciesForUsersWithProjectRoleJob extends AbstractS
 
     @Autowired
     MessageSourceService messageSourceService
+
+    @Autowired
+    LinkGenerator linkGenerator
 
     @Override
     void wrappedExecute() {
@@ -133,12 +138,28 @@ class CheckFileAccessInconsistenciesForUsersWithProjectRoleJob extends AbstractS
         Project project = userProjectRole.project
         User user = userProjectRole.user
 
+        String organisationName = processingOptionService.findOptionAsString(ProcessingOption.OptionName.ORGANISATION_NAME)
+        String activeDirectory = organisationName ? "${organisationName} active directory" : "active directory"
+
+        String itCoreFacilityName = processingOptionService.findOptionAsString(ProcessingOption.OptionName.IT_CORE_FACILITY)
+        String itCoreFacility = itCoreFacilityName ? " by the ${itCoreFacilityName}" : ""
+
         String subject = messageSourceService.createMessage("projectUser.notification.fileAccessChange.subject.removed", [projectName: project.name])
 
+        String projectUserLink = linkGenerator.link(
+                controller: 'projectUser',
+                action: 'index',
+                absolute: true,
+                params: [(ProjectSelectionService.PROJECT_SELECTION_PARAMETER): project.name],
+        )
+
         String body = messageSourceService.createMessage("projectUser.notification.fileAccessChange.body.removed.cron", [
-                username             : user.realName,
+                realName             : user.realName,
                 projectName          : project.name,
+                projectUserLink      : projectUserLink,
                 supportTeamSalutation: processingOptionService.findOptionAsString(ProcessingOption.OptionName.HELP_DESK_TEAM_NAME),
+                activeDirectory      : activeDirectory,
+                itCoreFacility       : itCoreFacility,
         ])
         mailHelperService.saveMail(subject, body, [user.email])
     }
