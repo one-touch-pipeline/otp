@@ -88,12 +88,20 @@ class SequenceControllerSpec extends Specification implements ControllerUnitTest
         }
     }
 
-    void "test ghgaExport to ensure correct column count and that duplicate sequences are reduced to one row"() {
+    void "test ghgaExport has the correct column count, includes withdrawn lane status, and that duplicate sequences are reduced to one row"() {
         given:
-        Sequence sequence = DomainFactory.createSequence()
-        createSeqTrack(id: sequence.seqTrackId)
+        Map sampleProperties = [
+                sampleId      : 1L,
+                projectName   : "project",
+                pid           : "patient",
+                sampleTypeName: "tumor",
+                libraryLayout : "PAIRED",
+        ]
+        Sequence normalSequence = DomainFactory.createSequence(sampleProperties + [seqTypeDisplayName: "WGS"])
+        Sequence withdrawnSequence = DomainFactory.createSequence(sampleProperties + [seqTypeDisplayName: "WGS", fileWithdrawn: true])
+        Sequence wesSequence = DomainFactory.createSequence(sampleProperties + [seqTypeDisplayName: "WES"])
         controller.seqTrackService = Mock(SeqTrackService) {
-            1 * listSequences(*_) >> [sequence, sequence]
+            1 * listSequences(*_) >> [normalSequence, withdrawnSequence, wesSequence]
         }
 
         when:
@@ -102,7 +110,10 @@ class SequenceControllerSpec extends Specification implements ControllerUnitTest
         then:
         controller.response.status == SC_OK
         String[] lines = (controller.response.text as String).split("\n")
-        lines.size() == 2 // header + 1 deduplicated data row (not 3)
-        lines.every { it.split(",", -1).size() == 21 }
+        lines.size() == 3 // header + one data row per sequencing type
+        lines.every { it.split(",", -1).size() == 22 }
+        lines[0].split(",", -1).last() == "Has withdrawn lanes"
+        lines[1].split(",", -1).last() == "true"
+        lines[2].split(",", -1).last() == "false"
     }
 }

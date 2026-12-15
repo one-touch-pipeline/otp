@@ -23,7 +23,8 @@
     "Age at Sampling",
     "Organism Part",
     "Cell Line",
-    "Geographical Region"
+    "Geographical Region",
+    "Has withdrawn lanes"
   ],
   "data": [
     [
@@ -47,7 +48,8 @@
       "",
       "",
       "",
-      ""
+      "",
+      "false"
     ],
     [
       "ExampleProject",
@@ -70,7 +72,8 @@
       "",
       "",
       "",
-      ""
+      "",
+      "false"
     ]
   ]
 }

@@ -208,11 +208,13 @@ class SequenceController {
 
         List<Sequence> sequences = seqTrackService.listSequences(0, -1, cmd.sortOrder, SequenceColumn.fromDataTable(cmd.iSortCol_0), filtering)
 
-        List<Sequence> uniqueSequences = sequences.unique(false) { Sequence row ->
+        Map<List<?>, List<Sequence>> sequencesByGhgaSample = sequences.groupBy { Sequence row ->
             [row.projectName, row.pid, row.seqTypeDisplayName, row.libraryLayout, row.singleCell, row.sampleTypeName]
         }
 
-        String contentBody = uniqueSequences.collect { Sequence row ->
+        String contentBody = sequencesByGhgaSample.values().collect { List<Sequence> sampleSequences ->
+            Sequence row = sampleSequences.first()
+            boolean hasWithdrawnLanes = sampleSequences.any { it.fileWithdrawn }
             [
                     row.projectName,
                     row.pid,
@@ -235,13 +237,14 @@ class SequenceController {
                     "", // Organism Part
                     "", // Cell Line
                     "", // Geographical Region
+                    hasWithdrawnLanes.toString(),
             ].collect { it ?: "" }.join(",")
         }.join("\n")
 
         String contentHeader = "Project,Patient ID,Sequence Type Name,Sequencing Read Type,Single Cell," +
                 "Sample Type,GHGA PID,Publication PID,Sample Name at GHGA,Sample Name in Publication," +
                 "Sample Description,Case,Biological Sex,Phenotypic Features Terms,Phenotypic Features Ids," +
-                "Diagnosis Terms,Diagnosis Ids,Age at Sampling,Organism Part,Cell Line,Geographical Region"
+                "Diagnosis Terms,Diagnosis Ids,Age at Sampling,Organism Part,Cell Line,Geographical Region,Has withdrawn lanes"
         String content = "${contentHeader}\n${contentBody}\n"
         response.contentType = ContentType.APPLICATION_OCTET_STREAM.mimeType
         response.setHeader("Content-disposition", "filename=GHGA_Export_${timestamp}.csv")
