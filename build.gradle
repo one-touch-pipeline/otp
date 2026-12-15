@@ -541,9 +541,9 @@ dependencies {
 
     implementation "org.openapitools:openapi-generator-gradle-plugin:7.28.0"
 
-    implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.23.0"
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.23.0'
-    implementation 'com.fasterxml.jackson.core:jackson-core:2.23.0'
+    implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.23.1"
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.23.1'
+    implementation 'com.fasterxml.jackson.core:jackson-core:2.23.1'
     implementation 'com.fasterxml.jackson.core:jackson-annotations:2.23'
 
     integrationTestImplementation sourceSets.testHelper.output
