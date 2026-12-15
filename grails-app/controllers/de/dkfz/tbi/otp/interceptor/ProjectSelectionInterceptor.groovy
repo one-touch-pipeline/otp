@@ -24,6 +24,7 @@ package de.dkfz.tbi.otp.interceptor
 import groovy.transform.CompileStatic
 
 import de.dkfz.tbi.otp.ProjectSelectionService
+import de.dkfz.tbi.otp.api.ApiPaths
 import de.dkfz.tbi.otp.project.ProjectService
 import de.dkfz.tbi.otp.security.SecurityService
 
@@ -41,6 +42,7 @@ class ProjectSelectionInterceptor {
                 // feature-flagged Cypress test-isolation endpoints: must do no DB access, otherwise a per-request
                 // savepoint here could be cascaded away by RELEASE SAVEPOINT and destroy a nested test savepoint
                 .except(controller: 'testing')
+                .except(uri: ApiPaths.ALL)
     }
 
     @Override

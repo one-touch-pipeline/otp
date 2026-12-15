@@ -147,6 +147,14 @@ class TypeValidatorsSpec extends Specification implements DataTest {
         TypeValidators.SINGLE_WORD_TEXT_OPTIONAL     | 'multi word'                                                       | EMPTY_INIT                      || false
         TypeValidators.SINGLE_WORD_TEXT_OPTIONAL     | 'multi\nline\ntext '                                               | EMPTY_INIT                      || false
 
+        TypeValidators.SINGLE_WORD_TEXT_OPTIONAL_MIN_32 | ''                                                            | EMPTY_INIT                      || true
+        TypeValidators.SINGLE_WORD_TEXT_OPTIONAL_MIN_32 | 'x' * 32                                                      | EMPTY_INIT                      || true
+        TypeValidators.SINGLE_WORD_TEXT_OPTIONAL_MIN_32 | 'secret_' * 10                                                | EMPTY_INIT                      || true
+        TypeValidators.SINGLE_WORD_TEXT_OPTIONAL_MIN_32 | 'x' * 31                                                      | EMPTY_INIT                      || false
+        TypeValidators.SINGLE_WORD_TEXT_OPTIONAL_MIN_32 | 'x' * 31 + ' '                                                | EMPTY_INIT                      || false
+        TypeValidators.SINGLE_WORD_TEXT_OPTIONAL_MIN_32 | 'with space and more than 32 characters'                      | EMPTY_INIT                      || false
+        TypeValidators.SINGLE_WORD_TEXT_OPTIONAL_MIN_32 | null                                                          | EMPTY_INIT                      || false
+
         TypeValidators.SINGLE_LINE_TEXT              | 'some text'                                                        | EMPTY_INIT                      || true
         TypeValidators.SINGLE_LINE_TEXT              | 'long text ' * 10                                                  | EMPTY_INIT                      || true
         TypeValidators.SINGLE_LINE_TEXT              | ''                                                                 | EMPTY_INIT                      || false

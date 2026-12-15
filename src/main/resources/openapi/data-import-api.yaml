@@ -1,0 +1,220 @@
+# Copyright 2011-2026 The OTP authors
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+openapi: 3.0.3
+info:
+  title: OTP Arbitrary Data Import API
+  version: 1.0.0
+  description: >
+    Secured REST API for submitting import requests for arbitrary data types
+    registered in OTP. Requests are validated against the generic request envelope,
+    the JSON schema of the requested data type and version, known OTP projects,
+    and filesystem existence/readability of FILE and DIRECTORY paths.
+    Accepted requests are queued as RegisterDataSet entries for asynchronous
+    registration.
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/data-import/requests:
+    post:
+      summary: Submit an arbitrary data import request
+      operationId: createDataImportRequest
+      tags:
+        - Data Import
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataImportRequest'
+            example:
+              dataType: ONT
+              version: 1
+              ticketNumber: 2026010100001234
+              rows:
+                - project: ExampleProject
+                  file: /data/ont/sample1.fastq.gz
+                  md5sum: d41d8cd98f00b204e9800998ecf8427e
+      responses:
+        '201':
+          description: Import request accepted and queued for asynchronous registration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcceptedResponse'
+              example:
+                ticketNumber: '2026010100001234'
+                registerDataSetId: 42
+                dataType: ONT
+                version: 1
+                projects:
+                  - ExampleProject
+        '400':
+          description: >
+            Import request rejected. The body is not valid JSON, or one or more validation errors were found;
+            all errors are listed.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RejectedResponse'
+              example:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: Validation failed
+                instance: /api/v1/data-import/requests
+                errors:
+                  - field: '#/rows/0/project'
+                    code: json.validate.unknown.project
+                    message: 'Unknown project at #/rows/0/project: "NonExistentProject"'
+                  - field: '#/rows/0/file'
+                    code: json.validate.path.not.found
+                    message: 'The path at #/rows/0/file does not exist: "/missing/file.fastq.gz"'
+        '401':
+          description: Missing or invalid Bearer token, or the REST API is disabled
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponse'
+        '415':
+          description: The Content-Type of the request is not application/json
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponse'
+        '500':
+          description: Unexpected error; no details are returned
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: >
+        Shared secret configured in `.otp.properties` via `otp.api.secret`,
+        passed as `Authorization: Bearer <secret>`.
+  schemas:
+    DataImportRequest:
+      type: object
+      required:
+        - dataType
+        - version
+        - ticketNumber
+        - rows
+      additionalProperties: false
+      properties:
+        dataType:
+          type: string
+          description: Name of a DataType registered in OTP
+        version:
+          type: integer
+          minimum: 1
+          description: Version number of the DataType registered in OTP
+        ticketNumber:
+          type: integer
+          minimum: 0
+          description: Ticket number serving as the reference for the import
+        rows:
+          type: array
+          minItems: 1
+          description: Data rows conforming to the JSON schema of the requested DataTypeVersion
+          items:
+            type: object
+            additionalProperties: true
+    AcceptedResponse:
+      type: object
+      required:
+        - ticketNumber
+        - registerDataSetId
+        - dataType
+        - version
+        - projects
+      properties:
+        ticketNumber:
+          type: string
+          description: Reference for later inquiries
+        registerDataSetId:
+          type: integer
+          format: int64
+        dataType:
+          type: string
+        version:
+          type: integer
+        projects:
+          type: array
+          description: Names of all projects of the request, sorted
+          items:
+            type: string
+    ProblemResponse:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - detail
+        - instance
+      properties:
+        type:
+          type: string
+          description: Always `about:blank`
+        title:
+          type: string
+          description: HTTP reason phrase
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          description: Path of the request
+    RejectedResponse:
+      allOf:
+        - $ref: '#/components/schemas/ProblemResponse'
+        - type: object
+          required:
+            - errors
+          properties:
+            errors:
+              type: array
+              items:
+                $ref: '#/components/schemas/ValidationError'
+    ValidationError:
+      type: object
+      required:
+        - field
+        - code
+        - message
+      properties:
+        field:
+          type: string
+          description: JSON pointer of the invalid value (e.g. `#/rows/0/file`) or text position for invalid JSON
+        code:
+          type: string
+          description: Machine-readable validation error code
+        message:
+          type: string
+          description: Human-readable error message

@@ -23,6 +23,7 @@ package de.dkfz.tbi.otp.interceptor
 
 import groovy.transform.CompileStatic
 
+import de.dkfz.tbi.otp.api.ApiPaths
 import de.dkfz.tbi.otp.security.user.UserService
 
 @CompileStatic
@@ -41,6 +42,7 @@ class PrivacyPolicyInterceptor {
                 .except(controller: "info", action: "newsBanner")
                 // feature-flagged Cypress test-isolation endpoints; called before login, must not be redirected
                 .except(controller: "testing")
+                .except(uri: ApiPaths.ALL)
     }
 
     @Override

@@ -188,6 +188,12 @@ enum OtpProperty {
     CONFIG_ENVIRONMENT_NAME('otp.environment.name', TypeValidators.SINGLE_LINE_TEXT_OPTIONAL, EnumSet.of(UsedIn.PRODUCTION), null),
     CONFIG_AUTO_IMPORT_SECRET('otp.autoimport.secret', TypeValidators.SINGLE_LINE_TEXT_OPTIONAL, EnumSet.of(UsedIn.PRODUCTION), ''),
 
+    /**
+     * Shared secret that clients of the REST API (all paths below {@code /api/}) send as {@code Authorization: Bearer <secret>}.
+     * Must be at least 32 characters long, otherwise OTP does not start. While it is empty (the default), the REST API is disabled.
+     */
+    API_SECRET('otp.api.secret', TypeValidators.SINGLE_WORD_TEXT_OPTIONAL_MIN_32, EnumSet.of(UsedIn.PRODUCTION, UsedIn.DEVELOPMENT), ''),
+
     TEST_TESTING_GROUP('otp.testing.group', TypeValidators.SINGLE_WORD_TEXT, EnumSet.of(UsedIn.WORKFLOW_TEST, UsedIn.TEST)),
     TEST_TESTING_PROJECT_UNIX_GROUP('otp.testing.project.unix.group', TypeValidators.SINGLE_WORD_TEXT, EnumSet.of(UsedIn.WORKFLOW_TEST, UsedIn.TEST)),
     TEST_WORKFLOW_INIT_SCRIPT("otp.testing.workflows.init.script", TypeValidators.ABSOLUTE_PATH, EnumSet.of(UsedIn.WORKFLOW_TEST)),
@@ -203,6 +209,21 @@ enum OtpProperty {
      * endpoints return HTTP 403 while this is not explicitly set to {@code true}.
      */
     TESTING_ENDPOINTS_ENABLED('otp.testing.endpoints.enabled', TypeValidators.BOOLEAN, EnumSet.of(UsedIn.DEVELOPMENT), 'false'),
+
+    /**
+     * Properties holding credentials: their values must never be shown, e.g. in validation errors or logs.
+     */
+    static final Set<OtpProperty> SECRETS = EnumSet.of(
+            LDAP_MANAGER_PASSWORD,
+            TRUSTSTORE_PASSWORD,
+            KEYCLOAK_CLIENT_SECRET,
+            SSH_PASSWORD,
+            DATABASE_PASSWORD,
+            CONFIG_EMAIL_PASSWORD,
+            WES_AUTH_CLIENT_SECRET,
+            CONFIG_AUTO_IMPORT_SECRET,
+            API_SECRET,
+    )
 
     final String key
 
@@ -226,6 +247,10 @@ enum OtpProperty {
         this.validator = validator
         this.usedIn = usedIn
         this.defaultValue = defaultValue
+    }
+
+    boolean isSecret() {
+        return this in SECRETS
     }
 
     static OtpProperty getByKey(String key) {

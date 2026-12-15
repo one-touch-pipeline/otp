@@ -97,6 +97,34 @@ for day-to-day coding — kept lean on purpose.
   its getter delegates to (e.g. `SeqType.formatDisplayNameWithLibraryLayout`), or
   extract one there if it doesn't exist yet.
 
+## REST API
+
+Guide with details and rationale: `src/docs/guide/restApi/index.md`.
+
+- Endpoints for external clients live below `/api/` as Spring MVC `@RestController`s
+  in `src/main/groovy/de/dkfz/tbi/otp/api/<resource>/` — not Grails controllers or
+  `UrlMappings` (the team is moving away from Grails). Shared infrastructure is in
+  `api`, `api.security` and `api.error`; `api.dataimport` is an example.
+- Controllers only do HTTP; logic goes in a Spring `@Service` with `@Transactional`
+  that returns DTOs, mapped by a `<Resource>Mapper` inside the transaction. Never
+  return domain objects or touch lazy associations outside the service's transaction.
+- Request bodies are DTOs with `javax.validation` annotations and
+  `@JsonIgnoreProperties("metaClass")`, bound with `@Valid @RequestBody`.
+- Errors: throw `ApiNotFoundException` (404), `ApiValidationException` (400) or
+  `ApiConflictException` (409); `ApiExceptionHandler` renders every error as RFC 9457
+  problem details (`application/problem+json`).
+  Don't build error responses in controllers.
+- Security: API requests are authenticated by the shared secret `otp.api.secret`
+  and carry only `ROLE_API_CLIENT` — there is no OTP user behind them. Put
+  `@PreAuthorize("hasRole('ROLE_API_CLIENT')")` on API controllers; don't use
+  `SecurityService` or user/project permission checks in API code.
+- Grails interceptors also run for API requests: a GUI interceptor using
+  `matchAll()` that needs an OTP user or redirects must add `.except(uri: ApiPaths.ALL)`.
+- Every endpoint gets a MockMvc controller spec and a case in an `@Integration`
+  spec that sends real HTTP requests. Those requests run in the server's own
+  transactions: commit their test data with `SessionUtils.withNewTransaction` and
+  delete it in `cleanup()` — `@Rollback` does not undo it.
+
 ## Testing expectations
 
 - All `public`/`protected` methods need unit or integration coverage; new tests are Spock.

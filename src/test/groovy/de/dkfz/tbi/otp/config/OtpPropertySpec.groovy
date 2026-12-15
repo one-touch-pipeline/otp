@@ -46,6 +46,17 @@ class OtpPropertySpec extends Specification {
         OtpProperty.values()*.key == OtpProperty.values()*.key.unique()
     }
 
+    void "every property whose key names a password or secret is marked as secret, so its value is never shown"() {
+        given:
+        Set<OtpProperty> credentialProperties = OtpProperty.values().findAll { it.key ==~ /(?i).*(password|secret|pw)/ } as Set<OtpProperty>
+
+        expect:
+        credentialProperties
+        OtpProperty.SECRETS.containsAll(credentialProperties)
+        OtpProperty.API_SECRET.secret
+        !OtpProperty.SSH_HOST.secret
+    }
+
     void "default value of #otpProperty is valid for its validator"() {
         expect:
         otpProperty.validator.validate(otpProperty.defaultValue)

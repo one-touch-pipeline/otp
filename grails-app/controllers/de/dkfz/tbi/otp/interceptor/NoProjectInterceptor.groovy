@@ -23,6 +23,7 @@ package de.dkfz.tbi.otp.interceptor
 
 import groovy.transform.CompileStatic
 
+import de.dkfz.tbi.otp.api.ApiPaths
 import de.dkfz.tbi.otp.project.ProjectService
 import de.dkfz.tbi.otp.security.SecurityService
 
@@ -38,6 +39,8 @@ class NoProjectInterceptor {
                 .except(controller: 'error')
                 // feature-flagged Cypress test-isolation endpoints
                 .except(controller: 'testing')
+                .except(uri: ApiPaths.ALL)
+                .except(controller: 'dataImportApiDoc')
                 .except(controller: 'projectRequest')
                 .except(controller: 'departmentConfiguration')
                 .except(controller: 'ldap')

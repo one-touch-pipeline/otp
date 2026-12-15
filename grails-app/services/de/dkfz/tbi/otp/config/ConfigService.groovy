@@ -282,6 +282,10 @@ class ConfigService implements ApplicationContextAware {
         return Environment.current == Environment.DEVELOPMENT && getBooleanValue(OtpProperty.TESTING_ENDPOINTS_ENABLED, false)
     }
 
+    String getApiSecret() {
+        return otpProperties.get(OtpProperty.API_SECRET) ?: ''
+    }
+
     private File getAndCheckPathFromProperty(OtpProperty property) {
         return new File(otpProperties.get(property) ?: property.defaultValue)
     }

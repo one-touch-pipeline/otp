@@ -28,6 +28,8 @@ import groovy.json.JsonOutput
 import spock.lang.Specification
 import spock.lang.Unroll
 
+import de.dkfz.tbi.otp.utils.Result
+
 import static de.dkfz.tbi.otp.dataimport.DataImportSchemaValidator.ROOT
 
 class DataImportSchemaValidatorSpec extends Specification {
@@ -674,15 +676,15 @@ class DataImportSchemaValidatorSpec extends Specification {
         ]
     }
 
-    void "validateRequestEnvelope, when request matches the envelope with any rows and any data type, then return no errors"() {
+    void "parseRequestEnvelope, when request matches the envelope with any rows and any data type, then return no errors"() {
         expect:
-        DataImportSchemaValidator.validateRequestEnvelope(toJson(VALID_REQUEST + [dataType: 'other', version: 99, rows: [[any: 'row'], 5]])) == []
+        DataImportSchemaValidator.parseRequestEnvelope(toJson(VALID_REQUEST + [dataType: 'other', version: 99, rows: [[any: 'row'], 5]])).success
     }
 
     @Unroll
-    void "validateRequestEnvelope, when #name, then return NOT_MATCHING_SCHEMA at #location"() {
+    void "parseRequestEnvelope, when #name, then return NOT_MATCHING_SCHEMA at #location"() {
         when:
-        List<JsonValidationError> errors = DataImportSchemaValidator.validateRequestEnvelope(toJson(VALID_REQUEST.findAll { it.key != missing } + change))
+        List<JsonValidationError> errors = DataImportSchemaValidator.parseRequestEnvelope(toJson(VALID_REQUEST.findAll { it.key != missing } + change)).error
 
         then:
         errors
@@ -698,24 +700,6 @@ class DataImportSchemaValidatorSpec extends Specification {
         'rows is empty'          | null           | [rows: []]           || '#/rows'
     }
 
-    void "validateRequestEnvelope, when ticketNumber is a decimal, then return no integer"() {
-        expect:
-        DataImportSchemaValidator.validateRequestEnvelope('{"dataType": "ONT", "version": 3, "ticketNumber": 1.0, "rows": [{}]}') ==
-                [error(DataImportSchemaValidator.NO_INTEGER, '#/ticketNumber')]
-    }
-
-    @Unroll
-    void "validateRequestEnvelope, when request is '#json', then return #code"() {
-        expect:
-        DataImportSchemaValidator.validateRequestEnvelope(json)*.code == [code]
-
-        where:
-        json     || code
-        '[1]'    || DataImportSchemaValidator.NO_OBJECT
-        '{"a":'  || DataImportSchemaValidator.INVALID_JSON
-        null     || DataImportSchemaValidator.INVALID_JSON
-    }
-
     @Unroll
     void "extractTicketNumber, when ticketNumber is #ticketNumber, then return it"() {
         expect:
@@ -723,6 +707,96 @@ class DataImportSchemaValidatorSpec extends Specification {
 
         where:
         ticketNumber << [0G, 12345G, 123456789012345678901G]
+    }
+
+    void "parseRequestEnvelope, when envelope is valid, then return the request with its fields"() {
+        given:
+        String json = toJson(VALID_REQUEST + [dataType: 'other', version: 99, ticketNumber: 123456789012345678901G, rows: [VALID_ROW, VALID_ROW]])
+
+        when:
+        Result<ImportRequest, List<JsonValidationError>> result = DataImportSchemaValidator.parseRequestEnvelope(json)
+
+        then:
+        result.success
+        !result.failure
+        ImportRequest request = result.value
+        request.rawJson == json
+        request.dataType == 'other'
+        request.version == 99
+        request.ticketNumber == 123456789012345678901G
+        request.rows.size() == 2
+        request.rowCount == 2
+    }
+
+    @Unroll
+    void "parseRequestEnvelope, when request is '#json', then return failure with #code"() {
+        when:
+        Result<ImportRequest, List<JsonValidationError>> result = DataImportSchemaValidator.parseRequestEnvelope(json)
+
+        then:
+        result.failure
+        result.error*.code == [code]
+
+        where:
+        json                                                                   || code
+        '[1]'                                                                  || DataImportSchemaValidator.NO_OBJECT
+        '{"a":'                                                                || DataImportSchemaValidator.INVALID_JSON
+        null                                                                   || DataImportSchemaValidator.INVALID_JSON
+        '{"dataType": "ONT", "version": 3, "ticketNumber": 1, "rows": []}'     || DataImportSchemaValidator.NOT_MATCHING_SCHEMA
+        '{"dataType": "ONT", "version": 3, "ticketNumber": 1.0, "rows": [{}]}' || DataImportSchemaValidator.NO_INTEGER
+    }
+
+    void "validateImportRequest, when request matches the request schema, then return no errors"() {
+        given:
+        ImportRequest request = parse(toJson(VALID_REQUEST))
+
+        expect:
+        DataImportSchemaValidator.validateImportRequest(request, createVersion()) == []
+    }
+
+    void "validateImportRequest, when the data type version differs from the request, then return not matching schema"() {
+        given:
+        ImportRequest request = parse(toJson(VALID_REQUEST))
+
+        when:
+        List<JsonValidationError> errors = DataImportSchemaValidator.validateImportRequest(request, createVersion('ONT', 4))
+
+        then:
+        errors*.code.unique() == [DataImportSchemaValidator.NOT_MATCHING_SCHEMA]
+        errors*.location == ['#/version']
+    }
+
+    void "validateImportRequest, when a path in a row is relative, then return no absolute path at the row"() {
+        given:
+        ImportRequest request = parse(toJson(VALID_REQUEST + [rows: [[project: 'p', file: '/ok'], [project: 'p', file: 'rel']]]))
+
+        expect:
+        DataImportSchemaValidator.validateImportRequest(request, createVersion('ONT', 3, SCHEMA_WITH_PATHS)) ==
+                [error(DataImportSchemaValidator.NO_ABSOLUTE_PATH, '#/rows/1/file')]
+    }
+
+    void "extractRowValues, when request has several rows, then return the values of the target types in row and key order"() {
+        given:
+        ImportRequest request = parse(toJson(VALID_REQUEST + [rows: [
+                [project: 'p1', file: '/a', dir: '/d', md5: null],
+                [project: 'p2', dir: '/e'],
+        ]]))
+        Map<String, KeyType> keyTypes = DataImportSchemaValidator.extractKeyTypes(SCHEMA_WITH_PATHS)
+
+        expect:
+        DataImportSchemaValidator.extractRowValues(request, keyTypes, EnumSet.of(KeyType.FILE, KeyType.DIRECTORY)).collect { RowValue rv ->
+            [rv.rowIndex, rv.key, rv.keyType, rv.value]
+        } == [
+                [0, 'dir', KeyType.DIRECTORY, '/d'],
+                [0, 'file', KeyType.FILE, '/a'],
+                [1, 'dir', KeyType.DIRECTORY, '/e'],
+        ]
+        DataImportSchemaValidator.extractRowValues(request, keyTypes, EnumSet.of(KeyType.PROJECT))*.value == ['p1', 'p2']
+        DataImportSchemaValidator.extractRowValues(request, keyTypes, EnumSet.of(KeyType.MD5SUM)) == []
+    }
+
+    private static ImportRequest parse(String json) {
+        return DataImportSchemaValidator.parseRequestEnvelope(json).value
     }
 
     void "validateRequest, when request has an unknown top-level field, then return NOT_MATCHING_SCHEMA naming it"() {
@@ -879,6 +953,41 @@ class DataImportSchemaValidatorSpec extends Specification {
         KeyType.DIRECTORY   | 'dir'  | '/path/./dir'                      || DataImportSchemaValidator.NO_ABSOLUTE_PATH
         KeyType.MD5SUM      | 'md5'  | '0123456789ABCDEF0123456789ABCDEF' || DataImportSchemaValidator.INVALID_MD5SUM
         KeyType.MD5SUM      | 'md5'  | '0123456789abcdef'                 || DataImportSchemaValidator.INVALID_MD5SUM
+    }
+
+    /** row schema without type for the project, so that the schema alone does not restrict its value */
+    static final String SCHEMA_WITH_UNTYPED_PROJECT = '''
+        {
+          "type": "object",
+          "properties": {
+            "project": { "otpKeyType": "PROJECT" },
+            "file":    { "type": "string", "otpKeyType": "FILE" }
+          },
+          "required": ["project"]
+        }
+        '''
+
+    @Unroll
+    void "validateRequest, when the project is #value, then return invalid project at the row"() {
+        given:
+        String request = toJson(VALID_REQUEST + [rows: [[project: 'p', file: '/ok'], [project: value, file: '/ok']]])
+
+        expect:
+        DataImportSchemaValidator.validateRequest(request, createVersion('ONT', 3, SCHEMA_WITH_UNTYPED_PROJECT)) ==
+                [error(DataImportSchemaValidator.INVALID_PROJECT, '#/rows/1/project')]
+
+        where:
+        value << [null, 5, true, ['p']]
+    }
+
+    void "validateRowValues, when the project is not text, then return invalid project"() {
+        given:
+        Map<String, KeyType> keyTypes = DataImportSchemaValidator.extractKeyTypes(SCHEMA_WITH_UNTYPED_PROJECT)
+
+        expect:
+        DataImportSchemaValidator.validateRowValues('{"project": null, "file": "/ok"}', keyTypes) ==
+                [error(DataImportSchemaValidator.INVALID_PROJECT, '#/project')]
+        DataImportSchemaValidator.validateRowValues('{"project": "p", "file": "/ok"}', keyTypes) == []
     }
 
     void "validateRequest, when paths and md5sums are invalid in several rows, then return one error per row and key"() {

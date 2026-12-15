@@ -35,7 +35,7 @@ class RegisterDataSetValidator {
      * and, if it matches, that its ticket number is the number of the ticket. The numbers are compared as integers, so the stored
      * ticket number "0012345" matches the requested 12345.
      * If the data type version or the name of its data type is missing, or its row schema is missing or invalid, the request is only
-     * checked against the envelope of the request schema ({@link DataImportSchemaValidator#validateRequestEnvelope}).
+     * checked against the envelope of the request schema ({@link DataImportSchemaValidator#parseRequestEnvelope}).
      * If the ticket or its number are missing or invalid, the ticket number is not compared; the ticket reports these errors itself.
      *
      * @return the validation errors, or an empty list if the request is valid
@@ -43,7 +43,7 @@ class RegisterDataSetValidator {
     static List<JsonValidationError> validateRawJsonData(String rawJsonData, DataTypeVersion dataTypeVersion, Ticket ticket) {
         List<JsonValidationError> errors = hasRequestSchema(dataTypeVersion) ?
                 DataImportSchemaValidator.validateRequest(rawJsonData, dataTypeVersion) :
-                DataImportSchemaValidator.validateRequestEnvelope(rawJsonData)
+                DataImportSchemaValidator.parseRequestEnvelope(rawJsonData).error ?: []
         return errors ?: validateTicketNumber(rawJsonData, ticket)
     }
 

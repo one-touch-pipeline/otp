@@ -65,6 +65,11 @@ enum TypeValidators {
 
     SINGLE_WORD_TEXT_OPTIONAL({ it ==~ /\S*/ }, null),
 
+    /**
+     * Empty, or a single word of at least 32 characters; for an optional secret that must be long enough when it is set.
+     */
+    SINGLE_WORD_TEXT_OPTIONAL_MIN_32({ it == '' || it ==~ /\S{32,}/ }, null),
+
     SINGLE_LINE_TEXT({ it ==~ /[^\n]+/ }, null),
 
     SINGLE_LINE_TEXT_OPTIONAL({ it ==~ /[^\n]*/ }, null),

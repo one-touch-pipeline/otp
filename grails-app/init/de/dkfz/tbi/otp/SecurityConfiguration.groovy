@@ -27,6 +27,7 @@ import io.netty.handler.timeout.ReadTimeoutHandler
 import io.netty.handler.timeout.WriteTimeoutHandler
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.*
+import org.springframework.core.annotation.Order
 import org.springframework.http.client.reactive.ReactorClientHttpConnector
 import org.springframework.security.access.expression.method.DefaultMethodSecurityExpressionHandler
 import org.springframework.security.access.expression.method.MethodSecurityExpressionHandler
@@ -38,6 +39,7 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
 import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer
+import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.core.AuthenticationException
 import org.springframework.security.core.GrantedAuthority
 import org.springframework.security.core.authority.SimpleGrantedAuthority
@@ -56,11 +58,16 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUserAuthority
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.*
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler
+import org.springframework.security.web.authentication.www.BasicAuthenticationFilter
 import org.springframework.security.web.authentication.switchuser.SwitchUserFilter
 import org.springframework.web.filter.CharacterEncodingFilter
 import org.springframework.web.reactive.function.client.WebClient
 import reactor.netty.http.client.HttpClient
 
+import de.dkfz.tbi.otp.api.ApiPaths
+import de.dkfz.tbi.otp.api.error.ApiErrorResponseHandler
+import de.dkfz.tbi.otp.api.security.ApiAuthenticationService
+import de.dkfz.tbi.otp.api.security.ApiSecretAuthenticationFilter
 import de.dkfz.tbi.otp.config.ConfigService
 import de.dkfz.tbi.otp.security.*
 import de.dkfz.tbi.otp.security.user.UserService
@@ -161,6 +168,38 @@ class SecurityConfiguration {
             return keycloakService
         }
         return ldapService
+    }
+
+    /**
+     * Filter chain of the REST API (all paths below {@code /api/}). Spring Security uses only the first chain whose matcher
+     * matches a request, and the GUI chain below has no matcher and therefore matches every request. So {@code @Order(1)} is
+     * needed to check this chain first; otherwise API requests could end up in the GUI chain. This chain is stateless:
+     * requests are only authenticated by the shared secret sent as bearer token (see {@link ApiSecretAuthenticationFilter}),
+     * never by the session cookie of the GUI, and errors are answered with JSON instead of redirects to the login page.
+     */
+    @Bean
+    @Order(1)
+    @SuppressWarnings('Indentation')
+    SecurityFilterChain apiSecurityFilterChain(HttpSecurity http, ApiAuthenticationService apiAuthenticationService) throws Exception {
+        ApiErrorResponseHandler errorResponseHandler = new ApiErrorResponseHandler()
+        http
+                .securityMatcher(ApiPaths.ALL)
+                .csrf { csrf -> csrf.disable() }
+                .sessionManagement { session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+                .requestCache { requestCache -> requestCache.disable() }
+                .formLogin { formLogin -> formLogin.disable() }
+                .httpBasic { httpBasic -> httpBasic.disable() }
+                .logout { logout -> logout.disable() }
+                .exceptionHandling { exceptionHandling ->
+                    exceptionHandling
+                            .authenticationEntryPoint(errorResponseHandler)
+                            .accessDeniedHandler(errorResponseHandler)
+                }
+                .addFilterBefore(new ApiSecretAuthenticationFilter(apiAuthenticationService, errorResponseHandler), BasicAuthenticationFilter)
+                .authorizeHttpRequests { authorize ->
+                    authorize.anyRequest().hasAuthority(ApiAuthenticationService.ROLE_API_CLIENT)
+                }
+        return http.build()
     }
 
     @Bean

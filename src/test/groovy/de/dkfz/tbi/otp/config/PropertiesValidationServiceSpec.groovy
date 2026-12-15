@@ -25,6 +25,7 @@ import grails.testing.gorm.DataTest
 import spock.lang.Specification
 import spock.lang.Unroll
 
+import de.dkfz.tbi.otp.OtpException
 import de.dkfz.tbi.otp.dataprocessing.ProcessingOption
 import de.dkfz.tbi.otp.dataprocessing.ProcessingOptionService
 import de.dkfz.tbi.otp.ngsdata.DomainFactory
@@ -51,6 +52,91 @@ class PropertiesValidationServiceSpec extends Specification implements DataTest 
         propertiesValidationService = new PropertiesValidationService()
         propertiesValidationService.processingOptionService = new ProcessingOptionService()
         DomainFactory.createSeqType(roddyName: SEQ_TYPE_RODDY_NAME)
+    }
+
+    /**
+     * The properties required in the test environment, with valid values
+     */
+    private static Properties validProperties() {
+        Properties properties = new Properties()
+        properties.setProperty(OtpProperty.TEST_TESTING_GROUP.key, "group")
+        properties.setProperty(OtpProperty.TEST_TESTING_PROJECT_UNIX_GROUP.key, "unixGroup")
+        return properties
+    }
+
+    void "validateStartUpProperties, when all values are valid and the API secret is empty, passes"() {
+        given:
+        Properties properties = validProperties()
+        properties.setProperty(OtpProperty.API_SECRET.key, "")
+
+        when:
+        propertiesValidationService.validateStartUpProperties(properties)
+
+        then:
+        notThrown(OtpException)
+    }
+
+    void "validateStartUpProperties, when the API secret has at least 32 characters, passes"() {
+        given:
+        Properties properties = validProperties()
+        properties.setProperty(OtpProperty.API_SECRET.key, "x" * 32)
+
+        when:
+        propertiesValidationService.validateStartUpProperties(properties)
+
+        then:
+        notThrown(OtpException)
+    }
+
+    @Unroll
+    void "validateStartUpProperties, when the API secret is #description, fails without showing the secret"() {
+        given:
+        Properties properties = validProperties()
+        properties.setProperty(OtpProperty.API_SECRET.key, secret)
+
+        when:
+        propertiesValidationService.validateStartUpProperties(properties)
+
+        then:
+        OtpException e = thrown()
+        e.message.contains("The value (not shown, the property holds a secret) for the key '${OtpProperty.API_SECRET.key}' " +
+                "is not valid for the check '${TypeValidators.SINGLE_WORD_TEXT_OPTIONAL_MIN_32}'")
+        !e.message.contains(secret)
+
+        where:
+        description                                     | secret
+        "shorter than 32 characters"                    | "short-secret-of-31-characters-x"
+        "longer than 32 char, but contains whitespaces" | "a secret with spaces that is longer than 32 characters"
+    }
+
+    void "validateStartUpProperties, when any secret property is invalid, never shows its value"() {
+        given:
+        Properties properties = validProperties()
+        properties.setProperty(OtpProperty.DATABASE_PASSWORD.key, "database password with spaces")
+        properties.setProperty(OtpProperty.LDAP_MANAGER_PASSWORD.key, "ldap password with spaces")
+
+        when:
+        propertiesValidationService.validateStartUpProperties(properties)
+
+        then:
+        OtpException e = thrown()
+        e.message.contains("for the key '${OtpProperty.DATABASE_PASSWORD.key}'")
+        e.message.contains("for the key '${OtpProperty.LDAP_MANAGER_PASSWORD.key}'")
+        !e.message.contains("database password with spaces")
+        !e.message.contains("ldap password with spaces")
+    }
+
+    void "validateStartUpProperties, when a property that is no secret is invalid, shows its value"() {
+        given:
+        Properties properties = validProperties()
+        properties.setProperty(OtpProperty.SSH_PORT.key, "not-a-port")
+
+        when:
+        propertiesValidationService.validateStartUpProperties(properties)
+
+        then:
+        OtpException e = thrown()
+        e.message.contains("The value 'not-a-port' for the key '${OtpProperty.SSH_PORT.key}' is not valid for the check '${TypeValidators.POSITIVE_NUMBER}'")
     }
 
     @Unroll

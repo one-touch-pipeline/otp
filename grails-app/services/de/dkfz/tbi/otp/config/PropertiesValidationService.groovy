@@ -33,10 +33,14 @@ class PropertiesValidationService {
     ConfigService configService
     ProcessingOptionService processingOptionService
 
-    void validateStartUpProperties() {
+    /**
+     * Checks that all required properties are set and all values are valid.
+     *
+     * @param properties the properties to check; by default those of the OTP properties file
+     * @throws OtpException listing all problems, if there is any
+     */
+    void validateStartUpProperties(Properties properties = configService.parsePropertiesFile()) {
         List<PropertyProblem> errorList = []
-
-        Properties properties = configService.parsePropertiesFile()
 
         Collection<OtpProperty> used = OtpProperty.values().findAll { it.usedIn.contains(Environment.current.name.toUpperCase() as UsedIn) }
         used.each {
@@ -54,7 +58,8 @@ class PropertiesValidationService {
             if (!otpProperty) {
                 log.warn("Found unknown key '${key}' in the otp properties file")
             } else if (!otpProperty.validator.validate(value as String)) {
-                errorList << new PropertyProblem("The value '${value}' for the key '${key}' is not valid for the check '${otpProperty.validator}'")
+                String shownValue = otpProperty.secret ? "(not shown, the property holds a secret)" : "'${value}'"
+                errorList << new PropertyProblem("The value ${shownValue} for the key '${key}' is not valid for the check '${otpProperty.validator}'")
             }
         }
 

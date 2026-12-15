@@ -40,6 +40,7 @@ import com.networknt.schema.keyword.NonValidationKeyword
 import com.networknt.schema.path.NodePath
 import groovy.transform.TupleConstructor
 
+import de.dkfz.tbi.otp.utils.Result
 import de.dkfz.tbi.otp.utils.StringUtils
 import de.dkfz.tbi.otp.utils.validation.OtpPathValidator
 
@@ -77,9 +78,13 @@ class DataImportSchemaValidator {
     static final String NO_ABSOLUTE_PATH = "${CODE_PREFIX}no.absolute.path"
     static final String INVALID_MD5SUM = "${CODE_PREFIX}invalid.md5sum"
     static final String NO_INTEGER = "${CODE_PREFIX}no.integer"
+    static final String INVALID_PROJECT = "${CODE_PREFIX}invalid.project"
 
-    /** field of the import request with the number of the ticket */
+    /** fields of the import request envelope */
+    static final String DATA_TYPE = "dataType"
+    static final String VERSION = "version"
     static final String TICKET_NUMBER = "ticketNumber"
+    static final String ROWS = "rows"
 
     /** location of the root of a JSON value */
     static final String ROOT = "#"
@@ -109,7 +114,6 @@ class DataImportSchemaValidator {
     private static final String ID_PREFIX = "urn:otp:data-type:"
     private static final String PROPERTIES = "properties"
     private static final String REQUIRED = "required"
-    private static final String ROWS = "rows"
     private static final Pattern MD5SUM_PATTERN = ~/^[0-9a-f]{32}$/
 
     /**
@@ -234,16 +238,40 @@ class DataImportSchemaValidator {
     }
 
     /**
-     * Checks that the import request is a JSON object matching the {@link #REQUEST_ENVELOPE} and that its ticket number is written as an
-     * integer. The rows are only checked to be a non-empty array, and the values of {@code dataType} and {@code version} are not compared
-     * to a data type version; this check is for import requests whose data type version has no valid row schema ({@link #validateRequest}).
-     *
-     * @return the validation errors, or an empty list if the envelope is valid
+     * Same as {@link #validateRequest(String, DataTypeVersion)} for a request whose envelope is already checked
+     * ({@link #parseRequestEnvelope}), so that the request is not parsed and its ticket number is not checked again.
      */
-    static List<JsonValidationError> validateRequestEnvelope(String request) {
-        return checkObject(request) { JsonNode node ->
-            convert(NOT_MATCHING_SCHEMA, REQUEST_ENVELOPE_SCHEMA.validate(node)) ?: validateTicketNumberNotation(node)
+    static List<JsonValidationError> validateImportRequest(ImportRequest request, DataTypeVersion dataTypeVersion) {
+        return convert(NOT_MATCHING_SCHEMA, compileRequestSchema(dataTypeVersion).validate(request.root)) ?:
+                validateRows(request.root, extractKeyTypes(dataTypeVersion.rawJsonSchema))
+    }
+
+    /**
+     * Parses the import request once and checks that it is a JSON object matching the {@link #REQUEST_ENVELOPE} and that its ticket number
+     * is written as an integer. The rows are only checked to be a non-empty array, and the values of {@code dataType} and {@code version} are not
+     * compared to a data type version ({@link #validateImportRequest}); the envelope alone is checked for import requests whose data type
+     * version has no valid row schema ({@link #validateRequest}).
+     *
+     * @return the {@link ImportRequest}, or the validation errors
+     */
+    static Result<ImportRequest, List<JsonValidationError>> parseRequestEnvelope(String request) {
+        List<JsonValidationError> errors = []
+        JsonNode node = parseObject(request, errors)
+        if (node == null) {
+            return Result.failure(errors)
         }
+        errors = convert(NOT_MATCHING_SCHEMA, REQUEST_ENVELOPE_SCHEMA.validate(node)) ?: validateTicketNumberNotation(node)
+        if (errors) {
+            return Result.failure(errors)
+        }
+        return Result.success(new ImportRequest(
+                request,
+                node,
+                node.get(DATA_TYPE).asText(),
+                node.get(VERSION).intValue(),
+                node.get(TICKET_NUMBER).bigIntegerValue(),
+                node.get(ROWS),
+        ))
     }
 
     /**
@@ -269,10 +297,33 @@ class DataImportSchemaValidator {
     }
 
     /**
+     * Extracts all non-null textual values in the rows of the import request whose key has one of the given {@link KeyType}s,
+     * in row order and, within a row, in alphabetical order of the keys.
+     */
+    static List<RowValue> extractRowValues(
+            ImportRequest request,
+            Map<String, KeyType> keyTypes,
+            Set<KeyType> targetTypes
+    ) {
+        List<RowValue> values = []
+        List<String> matchingKeys = keyTypes.findAll { String key, KeyType type -> type in targetTypes }.keySet().sort()
+        request.rows.eachWithIndex { JsonNode row, int index ->
+            matchingKeys.each { String key ->
+                JsonNode node = row.path(key)
+                if (!node.isMissingNode() && !node.isNull() && node.isTextual()) {
+                    values << new RowValue(index, key, keyTypes[key], node.asText())
+                }
+            }
+        }
+        return values
+    }
+
+    /**
      * Checks that the values in the row are valid for the {@link KeyType} of their key, as far as a JSON schema can not check it:
      * FILE and DIRECTORY have to be absolute paths without path components like {@code .} or {@code ..}
      * ({@link OtpPathValidator#isValidAbsolutePath}) and MD5SUM a valid md5sum (32 lowercase hexadecimal characters).
-     * Keys missing in the row or with the value null are ignored. The row has to be a JSON object.
+     * Keys missing in the row or with the value null are ignored, except for a project, which has to be text, since each row needs one.
+     * The row has to be a JSON object.
      *
      * @return one error for each invalid value, sorted by key
      */
@@ -287,7 +338,9 @@ class DataImportSchemaValidator {
         Map<String, String> codes = new TreeMap<>()
         keyTypes.each { String key, KeyType keyType ->
             JsonNode value = row.path(key)
-            String code = value.isMissingNode() || value.isNull() ? null : findValueError(value, keyType)
+            // a project is needed in each row, so a null as project is invalid, too
+            boolean ignored = value.isMissingNode() || (value.isNull() && keyType != KeyType.PROJECT)
+            String code = ignored ? null : findValueError(value, keyType)
             if (code) {
                 codes[key] = code
             }
@@ -302,6 +355,8 @@ class DataImportSchemaValidator {
      */
     private static String findValueError(JsonNode value, KeyType keyType) {
         switch (keyType) {
+            case KeyType.PROJECT:
+                return value.isTextual() ? null : INVALID_PROJECT
             case KeyType.FILE:
             case KeyType.DIRECTORY:
                 return isAbsolutePath(value) ? null : NO_ABSOLUTE_PATH
