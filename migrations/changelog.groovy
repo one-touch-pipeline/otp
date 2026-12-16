@@ -261,4 +261,5 @@ databaseChangeLog = {
     include file: 'changelogs/2026/otp-3133.groovy'
 
     include file: 'changelogs/2026/otp-3137-dataSet-import-wf.groovy'
+    include file: 'changelogs/2026/otp-3139.groovy'
 }

@@ -1,0 +1,58 @@
+/*
+ * Copyright 2011-2026 The OTP authors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+package de.dkfz.tbi.otp.dataimport
+
+import grails.gorm.hibernate.annotation.ManagedEntity
+
+import de.dkfz.tbi.otp.tracking.Ticket
+import de.dkfz.tbi.otp.utils.Entity
+import de.dkfz.tbi.otp.workflow.WorkflowCreateState
+import de.dkfz.tbi.otp.workflowExecution.ProcessingPriority
+
+/**
+ * The {@link DataSet}s registered for one {@link RegisterDataSet}, waiting for the creation of their workflow runs.
+ */
+@ManagedEntity
+class DataSetImportInstance implements Entity {
+
+    /** the ticket the registered data sets belong to */
+    Ticket ticket
+
+    /** the priority of the {@link RegisterDataSet}, for which the data sets were registered */
+    ProcessingPriority priority
+
+    /** the data sets for which the workflow runs should be created */
+    Set<DataSet> dataSets
+
+    /** the state of the workflow run creation */
+    WorkflowCreateState state = WorkflowCreateState.WAITING
+
+    static hasMany = [
+            dataSets: DataSet,
+    ]
+
+    static mapping = {
+        ticket index: "data_set_import_instance_ticket_idx"
+        priority index: "data_set_import_instance_priority_idx"
+        state index: "data_set_import_instance_state_idx"
+    }
+}

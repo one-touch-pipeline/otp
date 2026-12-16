@@ -1018,6 +1018,24 @@ class DataImportSchemaValidatorSpec extends Specification {
         errors*.location == ['#/version']
     }
 
+    void "extractRows returns each row as a JSON object in the order of the request"() {
+        given:
+        String request = toJson(VALID_REQUEST + [rows: [
+                [project: 'p', file: '/first'],
+                [project: 'q', file: '/second'],
+        ]])
+
+        when:
+        List<JsonNode> rows = DataImportSchemaValidator.extractRows(request)
+
+        then:
+        rows.every { JsonNode row -> row.isObject() }
+        rows*.toString() == [
+                '{"project":"p","file":"/first"}',
+                '{"project":"q","file":"/second"}',
+        ]
+    }
+
     private static JsonValidationError error(String code, String location, String detail = null) {
         return new JsonValidationError(code, location, detail)
     }

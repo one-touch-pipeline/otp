@@ -297,6 +297,13 @@ class DataImportSchemaValidator {
     }
 
     /**
+     * Returns each row of an import request whose envelope is valid ({@link #parseRequestEnvelope}) as a list of JSON objects, in the order of the request.
+     */
+    static List<JsonNode> extractRows(String request) {
+        return MAPPER.readTree(request).get(ROWS).collect() as List<JsonNode>
+    }
+
+    /**
      * Extracts all non-null textual values in the rows of the import request whose key has one of the given {@link KeyType}s,
      * in row order and, within a row, in alphabetical order of the keys.
      */

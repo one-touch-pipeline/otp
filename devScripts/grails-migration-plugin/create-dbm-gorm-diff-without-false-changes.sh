@@ -56,6 +56,7 @@ joinTables="\
 (antibody_target_import_alias)|\
 (bam_import_instance_externally_processed_bam_file)|\
 (cluster_job_cluster_job)|\
+(data_set_import_instance_data_set)|\
 (data_type_version_data_type_key)|\
 (date_field_definition_allowed_date_values)|\
 (decimal_number_field_definition_allowed_decimal_number_values)|\

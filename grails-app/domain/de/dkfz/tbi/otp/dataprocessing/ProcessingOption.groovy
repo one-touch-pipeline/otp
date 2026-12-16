@@ -511,6 +511,10 @@ class ProcessingOption implements Entity {
                 Necessity.OPTIONAL, "50", TypeValidators.POSITIVE_NUMBER
         ),
 
+        REGISTER_DATA_SET_MAX_PARALLEL(
+                "the number of RegisterDataSet objects that may be processed (in state PROCESSING) at the same time",
+                Necessity.OPTIONAL, "5", TypeValidators.POSITIVE_NUMBER
+        ),
         NOTIFICATION_CREATE_MAX_PARALLEL(
                 "the number of CreateNotification objects that may be processed (in state PROCESSING) at the same time",
                 Necessity.OPTIONAL, "10", TypeValidators.POSITIVE_NUMBER
