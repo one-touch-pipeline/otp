@@ -491,4 +491,35 @@ class NotificationCreator {
         ].join('\n')
         mailHelperService.saveErrorMailInNewTransaction(subject, body)
     }
+
+    void sendDataSetImportWorkflowCreateSuccessMail(Ticket ticket, Long importId, Instant instant, String message, Map<String, String> attachments = [:]) {
+        String subject = "[${ticketService.getPrefixedTicketNumber(ticket)}] " +
+                "Workflow created successfully at ${TimeFormats.DATE_TIME.getFormattedInstant(instant)} for DataSetImport with ID: ${importId}"
+
+        String body = [
+                "The workflow creation succeeded:",
+                "Import id: ${importId}",
+                "",
+                message,
+        ].join('\n')
+        mailHelperService.saveMail(subject, body, [], [], [], attachments)
+    }
+
+    void sendDataSetImportWorkflowCreateErrorMail(Ticket ticket, Long importId, Instant instant, Throwable throwable) {
+        String subject = "[${ticketService.getPrefixedTicketNumber(ticket)}] " +
+                "Failed to create workflows at ${TimeFormats.DATE_TIME.getFormattedInstant(instant)} for DataSetImport with ID: ${importId}"
+
+        String propertyName = WorkflowCreateState.simpleName
+
+        String body = [
+                "The workflow creation failed:",
+                "Import id: ${importId}",
+                "Exception:",
+                StackTraceUtils.getStackTrace(throwable),
+                "To retry the workflow creation, please use the following command in the groovy web console:",
+                "ctx.dataSetImportInstanceService.updateState(${importId}, de.dkfz.tbi.otp.workflow.${propertyName}.WAITING)",
+                "The console won't wait but another email will be sent.",
+        ].join('\n')
+        mailHelperService.saveErrorMailInNewTransaction(subject, body)
+    }
 }

@@ -98,16 +98,11 @@ abstract class AbstractWorkflowCreatorScheduler {
         } catch (Throwable throwable) {
             log.debug("  failed workflow creation for ${importIdentifier}", throwable)
             try {
-                createErrorMailInTransaction(importId, throwable)
-            } catch (Throwable throwable2) {
-                log.debug("  failed error notification for workflow creation of ${importIdentifier}", throwable2)
-                throw throwable2
-            }
-            try {
                 updateImportState(importId, WorkflowCreateState.FAILED)
-            } catch (Throwable throwable2) {
-                log.debug("  failed update status for failed workflow creation of ${importIdentifier}", throwable2)
-                throw throwable2
+            } finally {
+                // sent even if setting the state fails, and the state is set first: otherwise a failing notification would leave the
+                // import in the state PROCESSING, blocking the other imports of the same projects until the next restart
+                createErrorMailInTransaction(importId, throwable)
             }
         }
     }

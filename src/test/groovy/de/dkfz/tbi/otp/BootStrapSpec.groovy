@@ -29,6 +29,7 @@ import spock.lang.Unroll
 
 import de.dkfz.tbi.otp.config.ConfigService
 import de.dkfz.tbi.otp.config.PropertiesValidationService
+import de.dkfz.tbi.otp.dataimport.DataSetImportInstanceService
 import de.dkfz.tbi.otp.dataimport.RegisterDataSetService
 import de.dkfz.tbi.otp.job.scheduler.SchedulerService
 import de.dkfz.tbi.otp.ngsdata.FastqImportInstanceService
@@ -51,6 +52,7 @@ class BootStrapSpec extends Specification {
         bootStrap.bamImportService = Mock(BamImportService)
         bootStrap.notificationService = Mock(NotificationService)
         bootStrap.registerDataSetService = Mock(RegisterDataSetService)
+        bootStrap.dataSetImportInstanceService = Mock(DataSetImportInstanceService)
         bootStrap.configService = Mock(ConfigService)
         bootStrap.schedulerService = Mock(SchedulerService)
         bootStrap.workflowStepService = Mock(WorkflowStepService)
@@ -67,6 +69,7 @@ class BootStrapSpec extends Specification {
         1 * bootStrap.bamImportService.changeProcessToWait()
         1 * bootStrap.notificationService.changeProcessToWait()
         1 * bootStrap.registerDataSetService.changeProcessToWait()
+        1 * bootStrap.dataSetImportInstanceService.changeProcessToWait()
         1 * bootStrap.workflowStepService.initializeCurrentWorkflowStepBeanNames()
         1 * bootStrap.configService.isJobSystemEnabled() >> jobSystemEnabled
         jobSystemCount * bootStrap.schedulerService.startup()
@@ -89,6 +92,7 @@ class BootStrapSpec extends Specification {
         bootStrap.bamImportService = Mock(BamImportService)
         bootStrap.notificationService = Mock(NotificationService)
         bootStrap.registerDataSetService = Mock(RegisterDataSetService)
+        bootStrap.dataSetImportInstanceService = Mock(DataSetImportInstanceService)
         bootStrap.configService = Mock(ConfigService)
         bootStrap.schedulerService = Mock(SchedulerService)
         bootStrap.workflowStepService = Mock(WorkflowStepService)
@@ -105,6 +109,7 @@ class BootStrapSpec extends Specification {
         1 * bootStrap.bamImportService.changeProcessToWait()
         1 * bootStrap.notificationService.changeProcessToWait()
         1 * bootStrap.registerDataSetService.changeProcessToWait()
+        1 * bootStrap.dataSetImportInstanceService.changeProcessToWait()
         1 * bootStrap.workflowStepService.initializeCurrentWorkflowStepBeanNames()
         1 * bootStrap.configService.isJobSystemEnabled() >> 1
         1 * bootStrap.schedulerService.startup()

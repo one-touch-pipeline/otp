@@ -27,6 +27,7 @@ import grails.util.Environment
 
 import de.dkfz.tbi.otp.config.ConfigService
 import de.dkfz.tbi.otp.config.PropertiesValidationService
+import de.dkfz.tbi.otp.dataimport.DataSetImportInstanceService
 import de.dkfz.tbi.otp.dataimport.RegisterDataSetService
 import de.dkfz.tbi.otp.job.processing.FileSystemService
 import de.dkfz.tbi.otp.job.processing.RemoteShellHelper
@@ -49,6 +50,7 @@ class BootStrap {
     BamImportService bamImportService
     NotificationService notificationService
     RegisterDataSetService registerDataSetService
+    DataSetImportInstanceService dataSetImportInstanceService
     FileSystemService fileSystemService
     RemoteShellHelper remoteShellHelper
     WorkflowStepService workflowStepService
@@ -67,6 +69,7 @@ class BootStrap {
         bamImportService.changeProcessToWait()
         notificationService.changeProcessToWait()
         registerDataSetService.changeProcessToWait()
+        dataSetImportInstanceService.changeProcessToWait()
         workflowStepService.initializeCurrentWorkflowStepBeanNames()
 
         if (configService.isJobSystemEnabled()) {
